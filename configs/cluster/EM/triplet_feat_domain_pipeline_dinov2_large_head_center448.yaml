@@ -1,13 +1,13 @@
 # Cluster pipeline config: extract features -> PCA/UMAP -> pairwise domain analysis
-# on the EM TRIPLET dataset (lucchi + droso + kasthuri), using a fixed 448x448 center crop.
+# on the corrected EM triplet, using a fixed 448x448 center crop.
 
-experiment_id: "2026-03-19_em_triplet_dinov2-large_head_feats_analysis_center448"
+experiment_id: "em_triplet_lucchi_fixed_dinov2-large_head_feats_analysis_center448"
 results_root: "${results_root}/dinov2"
 task_type: "feat-analysis/em-triplet-center448"
 modality: "em"
 
 data:
-  data_dir: "${data_root}/EM/TRIPLET/test/images"
+  data_dir: "${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/images"
   expected_groups: 3
 
 model:

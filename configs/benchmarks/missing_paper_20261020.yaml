@@ -1,0 +1,119 @@
+# Eight additional DeepBacs/VNC paper cells from 20 October 2026.
+run_tag: '2026-10-20_missing_paper'
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+settings:
+  epochs: 1000
+
+cells:
+  dinov2_triplet_head:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov2_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_dinov2_triplet_head_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-head
+      use_lora: false
+      full_finetune: false
+      batch_size: 2
+      results_root: ${scratch_root}/dinov2
+      backbone:
+        variant: large
+      dino_size: large
+      lora_rank: 16
+      lora_alpha: 32
+
+  dinov2_triplet_lora:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov2_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_dinov2_triplet_lora_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-lora
+      use_lora: true
+      full_finetune: false
+      batch_size: 2
+      results_root: ${scratch_root}/dinov2
+      backbone:
+        variant: large
+      dino_size: large
+      lora_rank: 16
+      lora_alpha: 32
+
+  dinov2_triplet_fullft:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov2_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_dinov2_triplet_fullft_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+      results_root: ${scratch_root}/dinov2
+      backbone:
+        variant: large
+      dino_size: large
+      lora_rank: 16
+      lora_alpha: 32
+
+  openclip_aureus_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_openclip_aureus_lora_seg_rep{rep}'
+      task_type: seg/single/aureus-lora
+      use_lora: true
+      full_finetune: false
+      lora: {enabled: true}
+      batch_size: 2
+      lora_rank: 16
+      lora_alpha: 32
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  openclip_coli_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_openclip_coli_lora_seg_rep{rep}'
+      task_type: seg/single/coli-lora
+      use_lora: true
+      full_finetune: false
+      lora: {enabled: true}
+      batch_size: 2
+      lora_rank: 16
+      lora_alpha: 32
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  openclip_subtilis_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_openclip_subtilis_lora_seg_rep{rep}'
+      task_type: seg/single/subtilis-lora
+      use_lora: true
+      full_finetune: false
+      lora: {enabled: true}
+      batch_size: 2
+      lora_rank: 16
+      lora_alpha: 32
+
+  openclip_triplet_lora:
+    config: configs/cluster/deepbacs/deepbacs_triplet_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_openclip_triplet_lora_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-lora
+      use_lora: true
+      full_finetune: false
+      lora: {enabled: true}
+      batch_size: 2
+      lora_rank: 16
+      lora_alpha: 32
+
+  dinov2_vnc_lora:
+    config: configs/cluster/EM/droso_dinov2_lora_rerun_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_dinov2_vnc_lora_seg_rep{rep}'

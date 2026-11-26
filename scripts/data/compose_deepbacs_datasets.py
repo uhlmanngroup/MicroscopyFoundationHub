@@ -69,9 +69,8 @@ def _stage(src: Path, dst: Path, mode: str) -> None:
         raise ValueError(f"Unsupported mode '{mode}'")
 
 
-def _compose_combo(single_root: Path, out_root: Path, combo: Sequence[str], mode: str) -> None:
+def _compose_combo(single_root: Path, combo_root: Path, combo: Sequence[str], mode: str) -> None:
     combo_name = "-".join(combo)
-    combo_root = out_root / combo_name
     _ensure_layout(combo_root)
 
     mapping_rows: list[list[str]] = []
@@ -120,7 +119,9 @@ def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--single-root", type=Path, required=True)
     ap.add_argument("--paired-root", type=Path, required=True)
-    ap.add_argument("--triple-root", type=Path, required=True)
+    triplet = ap.add_mutually_exclusive_group(required=True)
+    triplet.add_argument("--triplet-dir", type=Path, help="Triplet output directory used directly by benchmark configs")
+    triplet.add_argument("--triple-root", type=Path, help="Parent directory for the historical coli-aureus-subtilis layout")
     ap.add_argument("--mode", choices=("copy", "symlink"), default="symlink")
     return ap.parse_args()
 
@@ -129,17 +130,14 @@ def main() -> None:
     args = parse_args()
     single_root = args.single_root.expanduser()
     paired_root = args.paired_root.expanduser()
-    triple_root = args.triple_root.expanduser()
+    triplet_dir = args.triplet_dir or args.triple_root / "-".join(TRIPLE_COMBO)
 
     if not single_root.is_dir():
         raise FileNotFoundError(f"single root not found: {single_root}")
 
-    paired_root.mkdir(parents=True, exist_ok=True)
-    triple_root.mkdir(parents=True, exist_ok=True)
-
     for combo in PAIRED_COMBOS:
-        _compose_combo(single_root, paired_root, combo, mode=args.mode)
-    _compose_combo(single_root, triple_root, TRIPLE_COMBO, mode=args.mode)
+        _compose_combo(single_root, paired_root / "-".join(combo), combo, mode=args.mode)
+    _compose_combo(single_root, triplet_dir.expanduser(), TRIPLE_COMBO, mode=args.mode)
 
 
 if __name__ == "__main__":

@@ -123,6 +123,8 @@ def expand_placeholders(obj: Any, mapping: Mapping[str, str]) -> Any:
     seen: set[str] = set()
     text = obj
     for _ in range(10):
+        if not _PLACEHOLDER.search(text):
+            return text
         missing = [name for name in _PLACEHOLDER.findall(text) if name not in mapping]
         if missing:
             raise KeyError(
@@ -131,9 +133,7 @@ def expand_placeholders(obj: Any, mapping: Mapping[str, str]) -> Any:
                 f"{_ENV_PREFIX}{missing[0].upper()}."
             )
         expanded = _PLACEHOLDER.sub(lambda m: mapping[m.group(1)], text)
-        if expanded == text:
-            return text
-        if expanded in seen:
+        if expanded == text or expanded in seen:
             raise ValueError(f"Circular path placeholder while expanding {obj!r}")
         seen.add(expanded)
         text = expanded
@@ -181,8 +181,9 @@ def load_config(
         The fully resolved config as a plain dict.
     """
     path = Path(cfg_path).expanduser()
+    if not path.is_file():
+        raise FileNotFoundError(f"Config not found: {path}")
     cfg = _apply_renames(_read_yaml(path))
-    has_seed = "seed" in cfg
 
     if apply_defaults:
         seen = {path.resolve()}
@@ -197,6 +198,6 @@ def load_config(
     if expand:
         cfg = expand_placeholders(cfg, load_paths())
 
-    cfg["seed_explicit"] = has_seed
+    cfg["seed_explicit"] = "seed" in cfg
 
     return cfg

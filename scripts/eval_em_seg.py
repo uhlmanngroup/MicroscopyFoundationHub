@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate microscopy segmentation checkpoints.
-
-Example (local):
-    python scripts/eval_em_seg.py --cfg configs/mac/lucchi_dinov2_lora_mac.yaml
-
-Example (cluster):
-    sbatch slurm/em/single_lucchi_dinov2.sbatch configs/cluster/EM/lucchi_dinov2_cluster.yaml
-"""
+"""Run only the evaluation stage of a microscopy segmentation benchmark."""
 
 import argparse
 import csv
@@ -377,7 +370,9 @@ def eval_loop(
 
 # --- replace your `main()` with this version ---
 
-def _pick_device():
+def _pick_device(config_device=None):
+    if config_device and config_device.lower() != "auto":
+        return torch.device(config_device)
     if torch.cuda.is_available():
         return torch.device("cuda")
     elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
@@ -482,7 +477,7 @@ def main():
     print(f"[eval_em_seg] run_dir={run_dir}")
     print(f"[eval_em_seg] ckpt_path={ckpt_path}")
 
-    device = _pick_device()
+    device = _pick_device(cfg.get("device"))
 
     # load checkpoint (LoRA + head)
     ckpt = torch.load(ckpt_path, map_location=device)
@@ -519,7 +514,7 @@ def main():
         ds,
         batch_size=1,
         shuffle=False,
-        num_workers=4,
+        num_workers=int(eval_cfg.get("eval_num_workers", 4)),
         pin_memory=(device.type == "cuda"),
         collate_fn=pad_collate,
     )

@@ -1,5 +1,5 @@
 # Cluster pipeline config: extract features -> PCA/UMAP -> pairwise domain analysis
-# on the TRIPLET dataset (lucchi + droso + kasthuri).
+# on the corrected EM triplet (Lucchi++, VNC, and Kasthuri++).
 #
 # Edit these before running:
 # - data.data_dir (train/images or test/images you want to analyze)
@@ -8,7 +8,7 @@
 #
 # This config is intended for frozen-backbone features (no LoRA checkpoint).
 
-experiment_id: "2026-02-26_triplet_dinov2-large_head_feats_analysis"
+experiment_id: "em_triplet_lucchi_fixed_dinov2-large_head_feats_analysis"
 results_root: "${results_root}/dinov2"
 task_type: "feat-analysis/triplet-nolora"
 
@@ -17,7 +17,7 @@ data:
   # The pipeline wrapper will automatically set data.input_path to the generated features.npz.
   # For center-cropped analysis, point this to the cropped dataset produced by
   # scripts/utils/center_crop_triplet_images.py
-  data_dir: "${data_root}/EM/TRIPLET/test/images"
+  data_dir: "${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/images"
 
 model:
   backbone:

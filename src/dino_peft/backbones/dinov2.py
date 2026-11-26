@@ -10,9 +10,18 @@ from .base import BackboneAdapter, BackboneOutput, infer_num_register_tokens, sp
 
 
 class DINOv2Adapter(BackboneAdapter):
-    def __init__(self, variant: str, device: str | torch.device) -> None:
+    def __init__(
+        self,
+        variant: str,
+        device: str | torch.device,
+        *,
+        repo_dir: str | None = None,
+        weights: str | None = None,
+    ) -> None:
         super().__init__(name="dinov2", variant=variant)
-        self.feature_extractor = DINOv2FeatureExtractor(size=variant, device=device)
+        self.feature_extractor = DINOv2FeatureExtractor(
+            size=variant, device=device, repo_dir=repo_dir, weights=weights
+        )
         self.model = self.feature_extractor.vit
         self.embed_dim = self.feature_extractor.embed_dim
         self.patch_size = self.feature_extractor.patch_size

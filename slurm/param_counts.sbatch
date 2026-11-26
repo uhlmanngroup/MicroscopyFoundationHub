@@ -5,18 +5,8 @@
 #SBATCH --mem=16G
 #SBATCH --output=logs/%x-%j.out
 
-set -euo pipefail
-module --quiet load miniforge3 || module load miniforge3
-
-PY="$HOME/data/conda/envs/dino-peft/bin/python"
-[ -x "$PY" ] || { echo "[error] Python not found at $PY" >&2; exit 1; }
-
-cd "${SLURM_SUBMIT_DIR:-$PWD}"
-mkdir -p logs
-
-export PYTHONUNBUFFERED=1
-export PYTHONPATH="$PWD/src"
-export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
+source "${SLURM_SUBMIT_DIR:-$PWD}/slurm/lib/common.sh"
+dino_peft_init
 
 CFG=${CFG:-configs/cluster/EM/param_counts.yaml}
 OUT=${OUT:-}

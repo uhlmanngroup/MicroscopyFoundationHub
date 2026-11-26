@@ -1,0 +1,355 @@
+# DINOv3 ViT-L/16 individual EM transfer sources and DeepBacs/MoNuSAC benchmarks.
+run_tag: '2026-09-08'
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+cells:
+  em_lucchi_frozen:
+    config: configs/cluster/EM/lucchi_dinov3_head_cluster.yaml
+    run_tag: '2026-09-10'
+    settings:
+      experiment_id: '{run_tag}_em_lucchi_dinov3_frozen_seg_rep{rep}'
+      task_type: seg/lucchi-nolora
+      results_root: ${scratch_root}/dinov3
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+      batch_size: 2
+      backbone:
+        variant: vitl16
+        weights: ${models_root}/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+      dino_size: vitl16
+
+  em_kasthuri_frozen:
+    config: configs/cluster/EM/kasthuri_dinov3_head_cluster.yaml
+    run_tag: '2026-09-10'
+    settings:
+      experiment_id: '{run_tag}_em_kasthuri_dinov3_frozen_seg_rep{rep}'
+      task_type: seg/kasthuri-nolora
+      results_root: ${scratch_root}/dinov3
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+      batch_size: 2
+      backbone:
+        variant: vitl16
+        weights: ${models_root}/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+      dino_size: vitl16
+
+  em_droso_frozen:
+    config: configs/cluster/EM/droso_dinov3_cluster.yaml
+    run_tag: '2026-09-10'
+    settings:
+      experiment_id: '{run_tag}_em_droso_dinov3_frozen_seg_rep{rep}'
+      task_type: seg/droso-nolora
+      results_root: ${scratch_root}/dinov3
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+      batch_size: 2
+      backbone:
+        variant: vitl16
+        weights: ${models_root}/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+      dino_size: vitl16
+
+  deepbacs_coli_head:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_coli_dinov3_head_seg_rep{rep}'
+      task_type: seg/single/coli-head
+      use_lora: false
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  deepbacs_coli_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_coli_dinov3_lora_seg_rep{rep}'
+      task_type: seg/single/coli-lora
+      use_lora: true
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  deepbacs_coli_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_coli_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/single/coli-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  deepbacs_aureus_head:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_aureus_dinov3_head_seg_rep{rep}'
+      task_type: seg/single/aureus-head
+      use_lora: false
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  deepbacs_aureus_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_aureus_dinov3_lora_seg_rep{rep}'
+      task_type: seg/single/aureus-lora
+      use_lora: true
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  deepbacs_aureus_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_aureus_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/single/aureus-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  deepbacs_subtilis_head:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_subtilis_dinov3_head_seg_rep{rep}'
+      task_type: seg/single/subtilis-head
+      use_lora: false
+      full_finetune: false
+
+  deepbacs_subtilis_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_subtilis_dinov3_lora_seg_rep{rep}'
+      task_type: seg/single/subtilis-lora
+      use_lora: true
+      full_finetune: false
+
+  deepbacs_subtilis_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_subtilis_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/single/subtilis-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+
+  deepbacs_coli-aureus_head:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_coli-aureus_dinov3_head_seg_rep{rep}'
+      task_type: seg/paired/coli-aureus-head
+      use_lora: false
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/paired/coli-aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/coli-aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/coli-aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/coli-aureus/test/masks
+      paired_dataset_name: coli-aureus
+
+  deepbacs_coli-aureus_lora:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_coli-aureus_dinov3_lora_seg_rep{rep}'
+      task_type: seg/paired/coli-aureus-lora
+      use_lora: true
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/paired/coli-aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/coli-aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/coli-aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/coli-aureus/test/masks
+      paired_dataset_name: coli-aureus
+
+  deepbacs_coli-aureus_fullft:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_coli-aureus_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/paired/coli-aureus-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+      train_img_dir: ${data_root}/deepbacs/paired/coli-aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/coli-aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/coli-aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/coli-aureus/test/masks
+      paired_dataset_name: coli-aureus
+
+  deepbacs_coli-subtilis_head:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_coli-subtilis_dinov3_head_seg_rep{rep}'
+      task_type: seg/paired/coli-subtilis-head
+      use_lora: false
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/paired/coli-subtilis/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/coli-subtilis/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/coli-subtilis/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/coli-subtilis/test/masks
+      paired_dataset_name: coli-subtilis
+
+  deepbacs_coli-subtilis_lora:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_coli-subtilis_dinov3_lora_seg_rep{rep}'
+      task_type: seg/paired/coli-subtilis-lora
+      use_lora: true
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/paired/coli-subtilis/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/coli-subtilis/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/coli-subtilis/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/coli-subtilis/test/masks
+      paired_dataset_name: coli-subtilis
+
+  deepbacs_coli-subtilis_fullft:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_coli-subtilis_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/paired/coli-subtilis-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+      train_img_dir: ${data_root}/deepbacs/paired/coli-subtilis/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/coli-subtilis/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/coli-subtilis/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/coli-subtilis/test/masks
+      paired_dataset_name: coli-subtilis
+
+  deepbacs_aureus-subtilis_head:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_aureus-subtilis_dinov3_head_seg_rep{rep}'
+      task_type: seg/paired/aureus-subtilis-head
+      use_lora: false
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/paired/aureus-subtilis/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/aureus-subtilis/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/aureus-subtilis/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/aureus-subtilis/test/masks
+      paired_dataset_name: aureus-subtilis
+
+  deepbacs_aureus-subtilis_lora:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_aureus-subtilis_dinov3_lora_seg_rep{rep}'
+      task_type: seg/paired/aureus-subtilis-lora
+      use_lora: true
+      full_finetune: false
+      train_img_dir: ${data_root}/deepbacs/paired/aureus-subtilis/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/aureus-subtilis/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/aureus-subtilis/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/aureus-subtilis/test/masks
+      paired_dataset_name: aureus-subtilis
+
+  deepbacs_aureus-subtilis_fullft:
+    config: configs/cluster/deepbacs/deepbacs_paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_paired_aureus-subtilis_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/paired/aureus-subtilis-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+      train_img_dir: ${data_root}/deepbacs/paired/aureus-subtilis/train/images
+      train_mask_dir: ${data_root}/deepbacs/paired/aureus-subtilis/train/masks
+      test_img_dir: ${data_root}/deepbacs/paired/aureus-subtilis/test/images
+      test_mask_dir: ${data_root}/deepbacs/paired/aureus-subtilis/test/masks
+      paired_dataset_name: aureus-subtilis
+
+  deepbacs_triplet_head:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_triplet_coli-aureus-subtilis_dinov3_head_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-head
+      use_lora: false
+      full_finetune: false
+
+  deepbacs_triplet_lora:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_triplet_coli-aureus-subtilis_dinov3_lora_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-lora
+      use_lora: true
+      full_finetune: false
+
+  deepbacs_triplet_fullft:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_triplet_coli-aureus-subtilis_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+
+  monusac_epithelial_head:
+    config: configs/cluster/monusac/monusac_epithelial_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_epithelial_dinov3_head_seg_rep{rep}'
+      task_type: seg/epithelial-head
+      use_lora: false
+      full_finetune: false
+
+  monusac_epithelial_lora:
+    config: configs/cluster/monusac/monusac_epithelial_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_epithelial_dinov3_lora_seg_rep{rep}'
+      task_type: seg/epithelial-lora
+      use_lora: true
+      full_finetune: false
+
+  monusac_epithelial_fullft:
+    config: configs/cluster/monusac/monusac_epithelial_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_epithelial_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/epithelial-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+
+  monusac_lymphocyte_head:
+    config: configs/cluster/monusac/monusac_lymphocyte_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_lymphocyte_dinov3_head_seg_rep{rep}'
+      task_type: seg/lymphocyte-head
+      use_lora: false
+      full_finetune: false
+
+  monusac_lymphocyte_lora:
+    config: configs/cluster/monusac/monusac_lymphocyte_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_lymphocyte_dinov3_lora_seg_rep{rep}'
+      task_type: seg/lymphocyte-lora
+      use_lora: true
+      full_finetune: false
+
+  monusac_lymphocyte_fullft:
+    config: configs/cluster/monusac/monusac_lymphocyte_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_lymphocyte_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/lymphocyte-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1

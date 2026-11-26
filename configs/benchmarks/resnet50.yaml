@@ -1,0 +1,78 @@
+# ImageNet-pretrained ResNet50 with a U-Net decoder.
+run_tag: '2026-09-22'
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+cells:
+  em_lucchi_fullft:
+    config: configs/cluster/EM/lucchi_resnet50_fullft_cluster.yaml
+    run_tag: '2026-09-17'
+    settings:
+      experiment_id: '{run_tag}_lucchi_resnet50-unet_fullft_seg_rep{rep}'
+
+  em_kasthuri_fullft:
+    config: configs/cluster/EM/kasthuri_resnet50_fullft_cluster.yaml
+    run_tag: '2026-09-17'
+    settings:
+      experiment_id: '{run_tag}_kasthuri_resnet50-unet_fullft_seg_rep{rep}'
+
+  em_droso_fullft:
+    config: configs/cluster/EM/droso_resnet50_fullft_cluster.yaml
+    run_tag: '2026-09-17'
+    settings:
+      experiment_id: '{run_tag}_droso_resnet50-unet_fullft_seg_rep{rep}'
+
+  deepbacs_coli_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_resnet50_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_coli_resnet50-unet_fullft_seg_rep{rep}'
+      task_type: seg/single/coli-fullft
+      batch_size: 8
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  deepbacs_aureus_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_resnet50_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_aureus_resnet50-unet_fullft_seg_rep{rep}'
+      task_type: seg/single/aureus-fullft
+      batch_size: 8
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  deepbacs_subtilis_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_resnet50_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_subtilis_resnet50-unet_fullft_seg_rep{rep}'
+      task_type: seg/single/subtilis-fullft
+      batch_size: 8
+
+  deepbacs_triplet_fullft:
+    config: configs/cluster/deepbacs/deepbacs_triplet_resnet50_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_triplet_coli-aureus-subtilis_resnet50-unet_fullft_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-fullft
+      batch_size: 8
+
+  monusac_epithelial_fullft:
+    config: configs/cluster/monusac/monusac_epithelial_resnet50_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_epithelial_resnet50-unet_fullft_seg_rep{rep}'
+      task_type: seg/epithelial-fullft
+      batch_size: 8
+
+  monusac_lymphocyte_fullft:
+    config: configs/cluster/monusac/monusac_lymphocyte_resnet50_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_lymphocyte_resnet50-unet_fullft_seg_rep{rep}'
+      task_type: seg/lymphocyte-fullft
+      batch_size: 8

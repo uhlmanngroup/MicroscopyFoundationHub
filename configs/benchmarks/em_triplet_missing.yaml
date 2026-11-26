@@ -1,0 +1,81 @@
+# Corrected Lucchi pairing for the joint EM paper runs. Prepare and validate the corrected dataset first.
+run_tag: '2026-10-18_joint_em_missing'
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+validate_lucchi:
+  dataset_root: ${data_root}/EM/TRIPLET_LUCCHI_FIXED
+  lucchi_root: ${data_root}/EM/Lucchi++
+
+settings:
+  train_img_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/train/images
+  train_mask_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/train/masks
+  test_img_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/images
+  test_mask_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/masks
+  epochs: 1000
+  lora_rank: 16
+  lora_alpha: 32
+
+cells:
+  dinov3_lora:
+    config: configs/cluster/EM/paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_dinov3_lora_seg_rep{rep}'
+      task_type: seg/triplet-lora
+      use_lora: true
+      full_finetune: false
+      batch_size: 2
+      results_root: ${scratch_root}/dinov3
+
+  openclip_lora:
+    config: configs/cluster/EM/triplet_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_openclip_lora_seg_rep{rep}'
+      task_type: seg/triplet-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+      batch_size: 2
+      results_root: ${scratch_root}/openclip
+
+  dinov2_frozen:
+    config: configs/cluster/EM/triplet_dinov2_large_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_dinov2_frozen_seg_rep{rep}'
+      task_type: seg/triplet-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+      batch_size: 2
+      results_root: ${scratch_root}/dinov2
+
+  dinov2_lora:
+    config: configs/cluster/EM/triplet_dinov2_large_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_dinov2_lora_seg_rep{rep}'
+      task_type: seg/triplet-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+      batch_size: 2
+      results_root: ${scratch_root}/dinov2
+
+  dinov2_fullft:
+    config: configs/cluster/EM/triplet_dinov2_large_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_dinov2_fullft_seg_rep{rep}'
+      task_type: seg/triplet-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+      results_root: ${scratch_root}/dinov2

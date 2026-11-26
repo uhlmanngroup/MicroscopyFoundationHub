@@ -15,8 +15,7 @@
 #   ROOT           results tree to scan (default: <scratch_root>/openclip)
 #   NOTIFY_EMAIL   who to mail the digest to
 #
-# Usually submitted by slurm/submit_openclip_all.sh with a dependency on the sweep,
-# but it is safe to run on its own at any time:
+# Submit after an OpenCLIP benchmark array or run it on existing results.
 #   sbatch --export=ALL,NOTIFY_EMAIL=you@example.org slurm/openclip_summary.sbatch
 # -----------------------------------------------------------------------
 

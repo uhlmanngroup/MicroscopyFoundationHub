@@ -1,0 +1,51 @@
+# Historical EM/TRIPLET recipes from before the Lucchi++ pairing correction.
+# For new joint EM runs, use em_triplet_corrected.yaml or em_triplet_missing.yaml.
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+cells:
+  openclip_head:
+    config: configs/cluster/EM/triplet_openclip_vitl14_cluster.yaml
+    run_tag: '2026-09-23'
+    settings:
+      experiment_id: '{run_tag}_em_triplet_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/triplet-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  openclip_lora:
+    config: configs/cluster/EM/triplet_openclip_vitl14_cluster.yaml
+    run_tag: '2026-09-23'
+    settings:
+      experiment_id: '{run_tag}_em_triplet_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/triplet-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  openclip_fullft:
+    config: configs/cluster/EM/triplet_openclip_vitl14_cluster.yaml
+    run_tag: '2026-09-23'
+    settings:
+      experiment_id: '{run_tag}_em_triplet_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/triplet-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  resnet50_fullft:
+    config: configs/cluster/EM/triplet_resnet50_fullft_cluster.yaml
+    run_tag: '2026-09-17'
+    settings:
+      experiment_id: '{run_tag}_TRIPLET_resnet50-unet_fullft_seg_rep{rep}'
+      batch_size: 1

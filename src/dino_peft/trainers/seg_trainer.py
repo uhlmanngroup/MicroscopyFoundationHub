@@ -157,9 +157,9 @@ class SegTrainer:
         if not self.cfg.get("seed_explicit", False):
             raise ValueError(
                 "No 'seed' set in this config. Every training run must set one explicitly "
-                "so that repeats actually differ. Set 'seed: <int>' in the config, or let "
-                "the sbatch script inject a per-rep value (see "
-                "slurm/em/grid_em_resnet50_fullft.sbatch, which derives it from BASE_SEED)."
+                "so that repeats actually differ. Set 'seed: <int>' in the config, "
+                "select a benchmark suite with explicit repeats, or pass --set seed=<int> "
+                "to scripts.benchmark."
             )
         seed = int(self.cfg["seed"])
         import random, numpy as np

@@ -10,7 +10,7 @@ Example (legacy):
     python scripts/run_domain_analysis.py --cfg configs/mac/domain_analysis.yaml
 
 Example (auto pairwise):
-    python scripts/run_domain_analysis.py --cfg configs/mac/domain_analysis.yaml
+    python scripts/run_domain_analysis.py --cfg configs/cluster/domain_shift/domain_shift_3way_dinov2_large.yaml
 """
 
 from __future__ import annotations
@@ -24,8 +24,6 @@ import sys
 from pathlib import Path
 from typing import Any, Dict
 
-import yaml
-
 from dino_peft.analysis.dimred import load_feature_npz
 from dino_peft.analysis.domain_metrics import (
     compute_fid_from_features,
@@ -33,10 +31,8 @@ from dino_peft.analysis.domain_metrics import (
     load_features,
     lr_domain_separability,
 )
-from dino_peft.utils.paths import setup_run_dir, update_metrics, write_run_info
 from dino_peft.config import load_config
-
-DEFAULT_CFG = Path(__file__).parent.parent / "configs" / "mac" / "domain_analysis.yaml"
+from dino_peft.utils.paths import setup_run_dir, update_metrics, write_run_info
 
 
 def parse_args() -> argparse.Namespace:
@@ -46,19 +42,10 @@ def parse_args() -> argparse.Namespace:
         "--config",
         dest="cfg",
         type=str,
-        default=str(DEFAULT_CFG),
+        required=True,
         help="Path to YAML config.",
     )
     return ap.parse_args()
-
-
-def load_config(path: Path) -> Dict[str, Any]:
-    if not path.is_file():
-        raise FileNotFoundError(f"Config file not found: {path}")
-    cfg = load_config(path)
-    if not cfg:
-        raise ValueError(f"Config file {path} is empty or invalid.")
-    return cfg
 
 
 def _normalize_sequence(value):

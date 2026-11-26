@@ -1,0 +1,164 @@
+# Running the benchmark
+
+The versioned recipes describe the microscopy segmentation benchmark and
+its controls. Single-dataset runs, joint training, and frozen-head transfer
+provide baselines for future experiments. Transfer evaluates a trained source
+head on target test images without updating its parameters.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `configs/benchmarks/` | Named benchmark suites with datasets, tuning modes, repetition seeds, and output identities |
+| `configs/cluster/` | Experiment YAMLs organized by domain, plus analysis configs |
+| `configs/environments/` | ScienceCluster and macOS environment definitions |
+| `configs/mac/` | Earlier local experiment and analysis recipes |
+| `src/dino_peft/` | Dataset loaders, adapters, heads, training, and analysis |
+| `scripts/` | Benchmark launcher and data preparation, evaluation, and reporting commands |
+| `slurm/` | UZH ScienceCluster jobs |
+| `docs/history/` | Earlier paper rerun procedures and provenance |
+
+The Python package is named `dino_peft`. Run the documented commands from the
+repository checkout with the environment active.
+
+## Configuration
+
+A run uses the experiment YAML, with inherited settings filled in via
+`extends: defaults` or another YAML under `configs/`. A suite adds its shared
+settings, then the named cell settings, then the selected repetition settings.
+An explicit, repeatable `--set dotted.key=value` takes precedence. Values use
+YAML syntax. The Slurm submission records a snapshot of the resulting
+configurations before it queues the job array.
+
+Each training run needs an explicit integer seed. The standard five-repetition
+suites pair training seeds 1–5 with validation split seeds 101–105 across
+backbones. A single-file run can set both in its YAML or pass them explicitly.
+
+```bash
+python -m scripts.benchmark run \
+  --cfg configs/cluster/EM/lucchi_resnet50_fullft_cluster.yaml \
+  --set seed=1 --set split_seed=101 --set experiment_id=lucchi-resnet50-check \
+  --dry-run --show-config
+```
+
+See [defaults.yaml](../configs/defaults.yaml) for shared optimizer, validation,
+and early stopping settings. The tuning flags are `use_lora` and
+`full_finetune`. With both false, the decoder alone is trained. LoRA targets
+ViT attention projections and the current benchmark uses rank 16 and alpha 32.
+The ResNet50 baseline uses full fine-tuning with a U-Net decoder. Saved
+`config_used.yaml` files record the rank and other parameters of older runs.
+For configs with a nested `lora` block, set `lora.rank` and `lora.alpha` to
+override those values explicitly.
+
+EM uses the experiment's patch-aligned resize and native-resolution masks
+for metric computation. DeepBacs and MoNuSAC use native images with an
+aligned image and mask crop of 448 × 448 by default. Inspect a suite's
+resolved config to check the domain's preprocessing and actual batch size.
+
+### Machine paths and pretrained weights
+
+[configs/paths.yaml](../configs/paths.yaml) describes the original
+ScienceCluster account layout. Set the paths for your account there or use
+the corresponding `DINO_PEFT_<KEY>` variables. Those variables supply
+machine locations referenced by `${...}` placeholders in YAML.
+
+| Key | Purpose |
+|---|---|
+| `data_root` | Staged datasets such as `EM/`, `deepbacs/`, and `monusac_448/` |
+| `results_root` | Persistent storage |
+| `scratch_root` | Scratch storage for benchmark outputs |
+| `models_root` | Downloaded pretrained checkpoints |
+| `ckpt_root` | Separate trained checkpoint storage used by older analysis configs |
+| `dinov3_repo` | Local clone of Meta's DINOv3 repository |
+| `joint_em_data_root` | EM data used by the joint-training diagnostic |
+
+DINOv3-L configs typically expect
+`${models_root}/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`.
+Use the variant and filename in the resolved config. Record the upstream
+checkout revision for any run you intend to reproduce.
+
+DINOv2 loads public checkpoints through Torch Hub by default. For offline
+runs, use a local DINOv2 checkout in `backbone.repo_dir` and the matching
+register-model state dict in `backbone.weights`. OpenCLIP downloads by the
+configured model and pretrained tag. Set `backbone.weights` with a local
+checkpoint and clear `backbone.pretrained` to bypass the download. ResNet50
+can load a local `backbone.weights` file or fetch the named ImageNet weights.
+Sources and terms are in [licenses and acknowledgments](attribution.md).
+
+### Launching on the cluster
+
+Omit `--cell` and `--rep` to select all cells and repetitions in a suite.
+Repeat either option to select several. A new `--run-tag` creates independent
+output paths when repeating a suite. `--parallel` limits how many Slurm tasks
+can run at once. Site resource defaults are declared in
+[benchmark.sbatch](../slurm/benchmark.sbatch). Use `--mem` and `--time` when
+a job needs a different allocation.
+
+| Suite in `configs/benchmarks/` | Scope |
+|---|---|
+| `dinov3.yaml` | Frozen EM singles, plus DeepBacs and MoNuSAC cells |
+| `openclip.yaml` | OpenCLIP segmentation cells across all three domains |
+| `resnet50.yaml` | Full fine-tuning CNN controls across all three domains |
+| `em_triplet_corrected.yaml` | Corrected joint EM cells from the first rerun |
+| `em_triplet_missing.yaml` | Additional corrected joint EM cells |
+| `missing_paper_20261020.yaml` | [Eight additional paper cells from October 2026](history/missing-paper-2026-10-20.md) |
+
+For joint EM, stage the corrected triplet and use the corresponding cells in
+`em_triplet_corrected.yaml` and `em_triplet_missing.yaml`.
+See the [data guide](data.md#corrected-three-dataset-benchmark).
+The [archived triplet recipe](../configs/benchmarks/history/em_triplet_original.yaml)
+keeps the original output identities. `slurm/legacy/` retains earlier launchers
+for interpreting historical results.
+
+### Running on another machine
+
+Use the same launcher and set the path placeholders for your machine. For
+macOS, create the environment from
+[mac-conda.yml](../configs/environments/mac-conda.yml) and run
+`python -m pip install -e .`. For tests or supplementary scoring and
+visualization, install `.[analysis,test]`. On ScienceCluster, use the
+constraints file for that installation as well.
+
+## Result files
+
+The output path is `<results_root>/<modality>/<task_type>/<experiment_id>/`.
+Most recipes include the backbone in `results_root` and the dataset and tuning
+group in `task_type`. The run directory contains:
+
+- `config_used.yaml` and `run_info.txt` with the run settings and Git revision.
+- `ckpts/` with best and last checkpoints.
+- `metrics.json` and `metrics_test.csv` with segmentation IoU and Dice.
+- `figs/` with visual previews and `logs/slurm.out` for cluster launches.
+
+Composite outputs can report per-source scores. Keep the source dataset prefix
+on staged sample names. Triplet runs use `triplet` in the configured data paths,
+task type, or experiment ID to identify that breakdown. Use
+`scripts/utils/check_sample_groups.py` to inspect the source groups.
+
+To evaluate a checkpoint again or build a run summary:
+
+```bash
+python -m scripts.eval_em_seg --cfg "$RUN_DIR/config_used.yaml"
+python scripts/analysis/summarize_seg_results.py --root "$RESULTS_ROOT"
+```
+
+## Supplementary analyses
+
+- **Frozen-head transfer.** `python scripts/eval_transferability.py --dry-run`
+  lists the expected source checkpoints. On the cluster,
+  `bash slurm/submit_transferability_dinov3_frozen.sh` submits the evaluations
+  and their aggregation. The saved source head and preprocessing are used with
+  the target config's test pairing and masks. The summary reports per-target
+  scores and sample standard deviations across five trained heads. Use
+  `--include-diagonal` for in-domain controls and `--list-missing` to locate
+  unfinished jobs. The default run names come from the September 2026 DINOv3
+  cells. Use the original suite run tags when regenerating those checkpoints.
+- **Feature-space analyses.** `scripts/extract_features.py`,
+  `scripts/run_pca.py`, and `scripts/run_domain_analysis.py` take experiment
+  YAMLs. See [the three-way domain-shift configs](../configs/cluster/domain_shift/)
+  and [Slurm jobs](../slurm/domain_shift/). `scripts/ood_detection.py` runs
+  Mahalanobis OOD scoring.
+- **Joint-training diagnostic.** [Method and run guide](joint_training_metric.md)
+  for frozen-feature direction alignment and the shared linear probe.
+- **Optional instance scoring.** `scripts/analysis/postprocess_instance_eval.py`
+  scores connected-component predictions from a trained segmentation model.

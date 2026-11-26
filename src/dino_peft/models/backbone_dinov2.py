@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import torch
 import torch.nn as nn
 
@@ -10,10 +12,20 @@ NAME_MAP = {
 PATCH_SIZE = 14
 
 class DINOv2FeatureExtractor(nn.Module):
-    def __init__(self, size="base", device="cuda"):
+    def __init__(self, size="base", device="cuda", *, repo_dir=None, weights=None):
         super().__init__()
         name = NAME_MAP[size]
-        self.vit = torch.hub.load('facebookresearch/dinov2', name)
+        repo = str(Path(repo_dir).expanduser()) if repo_dir else "facebookresearch/dinov2"
+        source = "local" if repo_dir else "github"
+        if weights:
+            checkpoint = Path(weights).expanduser()
+            if not checkpoint.is_file():
+                raise FileNotFoundError(f"DINOv2 weights not found: {checkpoint}")
+            self.vit = torch.hub.load(repo, name, source=source, pretrained=False)
+            state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+            self.vit.load_state_dict(state)
+        else:
+            self.vit = torch.hub.load(repo, name, source=source)
         self.embed_dim = self.vit.embed_dim
         self.patch_size = PATCH_SIZE
         self.to(device)

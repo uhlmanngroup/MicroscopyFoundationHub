@@ -48,7 +48,15 @@ def backbone_id(backbone_cfg: Mapping[str, Any]) -> str:
 def build_backbone(backbone_cfg: Mapping[str, Any], device: torch.device | str):
     name = str(backbone_cfg.get("name", "dinov2")).lower()
     if name == "dinov2":
-        return DINOv2Adapter(variant=str(backbone_cfg.get("variant", "base")), device=device)
+        load_backend = backbone_cfg.get("load_backend", "torchhub")
+        if load_backend != "torchhub":
+            raise ValueError(f"Unsupported DINOv2 load_backend '{load_backend}'.")
+        return DINOv2Adapter(
+            variant=str(backbone_cfg.get("variant", "base")),
+            device=device,
+            repo_dir=backbone_cfg.get("repo_dir"),
+            weights=backbone_cfg.get("weights"),
+        )
     if name == "dinov3":
         return DINOv3Adapter(
             variant=str(backbone_cfg.get("variant", "vits16")),

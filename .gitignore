@@ -8,10 +8,16 @@ __pycache__/
 !tables/EM-paired-rerun.tex
 
 /docs/csv-results/*
-outputs/*
-paper/*
-slides/*
-tables/* 
+/outputs/
+/paper/
+/slides/
+tables/*
+/results/
+/data/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
 
 # C extensions
 *.so

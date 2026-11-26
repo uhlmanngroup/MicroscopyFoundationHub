@@ -25,7 +25,6 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np
 import torch
 import torch.nn.functional as F
-import yaml
 from PIL import Image, ImageFile
 from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
@@ -51,10 +50,10 @@ from dino_peft.backbones import (
     resolve_backbone_cfg,
     resolve_preprocess_cfg,
 )
+from dino_peft.config import load_config
 from dino_peft.models.lora import apply_peft
 from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
 from dino_peft.utils.paths import setup_run_dir, update_metrics, write_run_info
-from dino_peft.config import load_config
 
 ImageFile.LOAD_TRUNCATED_IMAGES = True  # load incomplete TIFFs instead of crashing
 
@@ -99,15 +98,6 @@ def parse_args() -> argparse.Namespace:
         help="Path to YAML config.",
     )
     return ap.parse_args()
-
-
-def load_config(path: Path) -> Dict[str, Any]:
-    if not path.is_file():
-        raise FileNotFoundError(f"Config file not found: {path}")
-    cfg = load_config(path)
-    if not cfg:
-        raise ValueError(f"Config file {path} is empty or invalid.")
-    return cfg
 
 
 def set_global_seed(seed: int) -> None:

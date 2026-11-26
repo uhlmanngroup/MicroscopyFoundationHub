@@ -1,0 +1,69 @@
+# Corrected Lucchi pairing for the joint EM paper runs. Prepare and validate the corrected dataset first.
+run_tag: '2026-10-15_lucchi_fixed'
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+validate_lucchi:
+  dataset_root: ${data_root}/EM/TRIPLET_LUCCHI_FIXED
+  lucchi_root: ${data_root}/EM/Lucchi++
+
+settings:
+  train_img_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/train/images
+  train_mask_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/train/masks
+  test_img_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/images
+  test_mask_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/masks
+
+cells:
+  dinov3_frozen:
+    config: configs/cluster/EM/paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_dinov3_frozen_seg_rep{rep}'
+      task_type: seg/triplet-nolora
+      use_lora: false
+      full_finetune: false
+      batch_size: 2
+
+  dinov3_fullft:
+    config: configs/cluster/EM/paired_dinov3_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_dinov3_fullft_seg_rep{rep}'
+      task_type: seg/triplet-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1
+
+  openclip_frozen:
+    config: configs/cluster/EM/triplet_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_openclip_frozen_seg_rep{rep}'
+      task_type: seg/triplet-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+      batch_size: 2
+
+  openclip_fullft:
+    config: configs/cluster/EM/triplet_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_openclip_fullft_seg_rep{rep}'
+      task_type: seg/triplet-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  resnet50_fullft:
+    config: configs/cluster/EM/triplet_resnet50_fullft_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_triplet_resnet50_fullft_seg_rep{rep}'
+      task_type: seg/triplet-fullft
+      use_lora: false
+      full_finetune: true
+      batch_size: 1

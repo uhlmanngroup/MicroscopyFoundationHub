@@ -1,12 +1,10 @@
-# Example backbone block for DINOv3 (weights required).
+# Example DINOv3 Large backbone block for ScienceCluster (weights required).
 backbone:
   name: dinov3
-  variant: vits16    # vits16/vitb16/vitl16 (or full hub name)
+  variant: vitl16    # vits16/vitb16/vitl16 (or full hub name)
   load_backend: torchhub
-  # For local torch.hub loading (recommended), set repo_dir to your dinov3 clone.
-  repo_dir: /Users/cfuste/Documents/GitHub/dinov3
-  # Required: path to local checkpoint OR URL (requires network).
-  weights: /Users/cfuste/Documents/Models/DINOv3/dinov3_vits16_pretrain_lvd1689m-08c60483.pth
+  repo_dir: ${dinov3_repo}
+  weights: ${models_root}/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
   preprocess:
     preset: em
     img_size:

@@ -6,18 +6,32 @@ build-backend = "setuptools.build_meta"
 name = "dino-peft"
 version = "0.0.1"
 description = "Microscopy Foundation Hub: frozen, LoRA and end-to-end adaptation of vision foundation models for microscopy segmentation"
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-  "torch>=2.2",
-  "torchvision>=0.17",
+  "torch>=2.4.1",
+  "torchvision>=0.19.1",
   "numpy",
   "Pillow",
   "pyyaml",
-  "open-clip-torch",
+  "matplotlib>=3.6",
+  "monai>=1.5.1",
+  "open-clip-torch>=3.2,<4",
+  "tqdm",
 ]
 
 [project.optional-dependencies]
+# Keep the existing install spelling for joint-metric users. Plotting is core now.
 joint-metric = ["matplotlib>=3.6"]
+analysis = [
+  "pandas",
+  "plotly",
+  "pytorch-fid",
+  "scikit-learn",
+  "scipy",
+  "seaborn",
+  "umap-learn",
+]
 test = ["pytest>=8,<9"]
 
 [tool.setuptools]

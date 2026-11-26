@@ -4,9 +4,8 @@
 # Loaded automatically by dino_peft.config.load_config(), so there is nothing
 # to reference from an individual config.
 #
-# Note: 'seed' is deliberately NOT given a default. A config without one falls
-# back to seed=0 with a loud warning, because silently seeding every repeat
-# identically once produced a set of "repeats" with zero variance.
+# Training requires an explicit seed in the experiment, benchmark suite,
+# or CLI override. A shared default would give nominal repeats the same seed.
 
 # ---- task ----
 modality: em
@@ -27,6 +26,7 @@ split_seed: 42
 # ---- runtime ----
 batch_size: 2
 num_workers: 4
+eval_num_workers: 4
 device: auto
 amp: false
 

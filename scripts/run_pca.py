@@ -5,7 +5,7 @@ Example (local):
     python scripts/run_pca.py --cfg configs/mac/em_pca_mac.yaml
 
 Example (cluster):
-    sbatch slurm/em/feat_analysis_paired.sbatch
+    sbatch slurm/domain_shift/merge_and_pca.sbatch
 """
 
 import argparse

@@ -1,0 +1,313 @@
+# OpenCLIP ViT-L/14 historical sweep.
+run_tag: '2026-09-23'
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+cells:
+  em_lucchi_head:
+    config: configs/cluster/EM/lucchi_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_lucchi_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/lucchi-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  em_lucchi_lora:
+    config: configs/cluster/EM/lucchi_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_lucchi_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/lucchi-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  em_lucchi_fullft:
+    config: configs/cluster/EM/lucchi_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_lucchi_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/lucchi-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  em_kasthuri_head:
+    config: configs/cluster/EM/kasthuri_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_kasthuri_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/kasthuri-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  em_kasthuri_lora:
+    config: configs/cluster/EM/kasthuri_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_kasthuri_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/kasthuri-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  em_kasthuri_fullft:
+    config: configs/cluster/EM/kasthuri_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_kasthuri_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/kasthuri-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  em_droso_head:
+    config: configs/cluster/EM/droso_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_droso_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/droso-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  em_droso_lora:
+    config: configs/cluster/EM/droso_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_droso_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/droso-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  em_droso_fullft:
+    config: configs/cluster/EM/droso_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_em_droso_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/droso-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  deepbacs_coli_head:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_coli_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/single/coli-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  deepbacs_coli_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_coli_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/single/coli-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  deepbacs_coli_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_coli_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/single/coli-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+      train_img_dir: ${data_root}/deepbacs/single/coli/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/coli/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/coli/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/coli/test/masks
+
+  deepbacs_aureus_head:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_aureus_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/single/aureus-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  deepbacs_aureus_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_aureus_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/single/aureus-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  deepbacs_aureus_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_aureus_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/single/aureus-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+      train_img_dir: ${data_root}/deepbacs/single/aureus/train/images
+      train_mask_dir: ${data_root}/deepbacs/single/aureus/train/masks
+      test_img_dir: ${data_root}/deepbacs/single/aureus/test/images
+      test_mask_dir: ${data_root}/deepbacs/single/aureus/test/masks
+
+  deepbacs_subtilis_head:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_subtilis_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/single/subtilis-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  deepbacs_subtilis_lora:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_subtilis_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/single/subtilis-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  deepbacs_subtilis_fullft:
+    config: configs/cluster/deepbacs/deepbacs_single_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_subtilis_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/single/subtilis-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  deepbacs_triplet_head:
+    config: configs/cluster/deepbacs/deepbacs_triplet_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_triplet_coli-aureus-subtilis_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  deepbacs_triplet_lora:
+    config: configs/cluster/deepbacs/deepbacs_triplet_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_triplet_coli-aureus-subtilis_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  deepbacs_triplet_fullft:
+    config: configs/cluster/deepbacs/deepbacs_triplet_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_deepbacs_triplet_coli-aureus-subtilis_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/triplet/coli-aureus-subtilis-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  monusac_epithelial_head:
+    config: configs/cluster/monusac/monusac_epithelial_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_epithelial_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/epithelial-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  monusac_epithelial_lora:
+    config: configs/cluster/monusac/monusac_epithelial_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_epithelial_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/epithelial-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  monusac_epithelial_fullft:
+    config: configs/cluster/monusac/monusac_epithelial_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_epithelial_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/epithelial-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1
+
+  monusac_lymphocyte_head:
+    config: configs/cluster/monusac/monusac_lymphocyte_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_lymphocyte_openclip_vitl14_head_seg_rep{rep}'
+      task_type: seg/lymphocyte-head
+      use_lora: false
+      full_finetune: false
+      lora:
+        enabled: false
+
+  monusac_lymphocyte_lora:
+    config: configs/cluster/monusac/monusac_lymphocyte_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_lymphocyte_openclip_vitl14_lora_seg_rep{rep}'
+      task_type: seg/lymphocyte-lora
+      use_lora: true
+      full_finetune: false
+      lora:
+        enabled: true
+
+  monusac_lymphocyte_fullft:
+    config: configs/cluster/monusac/monusac_lymphocyte_openclip_vitl14_cluster.yaml
+    settings:
+      experiment_id: '{run_tag}_monusac_lymphocyte_openclip_vitl14_fullft_seg_rep{rep}'
+      task_type: seg/lymphocyte-fullft
+      use_lora: false
+      full_finetune: true
+      lora:
+        enabled: false
+      batch_size: 1

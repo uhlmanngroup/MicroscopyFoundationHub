@@ -102,6 +102,7 @@ a job needs a different allocation.
 | `em_triplet_corrected.yaml` | Corrected joint EM cells from the first rerun |
 | `em_triplet_missing.yaml` | Additional corrected joint EM cells |
 | `missing_paper_20261020.yaml` | [Eight additional paper cells from October 2026](history/missing-paper-2026-10-20.md) |
+| `pooled_ablation.yaml` | Frozen DINOv3-L balanced and size-controlled triplets for EM and DeepBacs |
 
 For joint EM, stage the corrected triplet and use the corresponding cells in
 `em_triplet_corrected.yaml` and `em_triplet_missing.yaml`.
@@ -109,6 +110,39 @@ See the [data guide](data.md#corrected-three-dataset-benchmark).
 The [archived triplet recipe](../configs/benchmarks/history/em_triplet_original.yaml)
 keeps the original output identities. `slurm/legacy/` retains earlier launchers
 for interpreting historical results.
+
+### Pooled training data ablation
+
+The [ablation suite](../configs/benchmarks/pooled_ablation.yaml) reserves the
+same validation samples as the corresponding full triplet repeat. It selects
+`N` original source images per dataset for A and `floor(N / 3)` for B, where
+`N` is the smallest eligible dataset after reserving validation. DeepBacs
+excludes every tile whose source frame contributes to validation. The selected
+frames keep their paired benchmark tiles, including the four SplineDist
+quadrants in each eligible B. subtilis frame.
+
+```bash
+python -m scripts.data.plan_pooled_ablation --rep 1 --output-dir outputs/pooled-preflight
+python -m scripts.benchmark submit --suite configs/benchmarks/pooled_ablation.yaml --rep 1
+```
+
+Repeat 1 uses 39 and 12 source images in EM and 12 and 3 in DeepBacs. The
+DeepBacs subsets contain 36 and 9 loader samples. The trainer draws successive
+shuffled passes through a subset to match the original updates per validation
+check (120 for EM, 52 for DeepBacs). The original patience of 20 validation
+checks determines when training stops. `training_subset.json` records the
+chosen source frames and staged image–mask pairs. `metrics.json` records the
+actual updates at stopping and at the best checkpoint.
+
+Use `--rep 2 --rep 3 --rep 4 --rep 5` in both commands for the remaining
+repeats. Exact quotas can vary with the original validation split for each
+repeat. Use a fresh preflight output path for another selection.
+
+To build the tables and figures, pass the `training_subset.json` from each
+completed run as a separate `--manifest` argument to
+`python -m scripts.analysis.summarize_pooled_ablation --output-dir DIR`.
+The report reads the `metrics.json` alongside each manifest. A preflight
+manifest supplies counts while its test results are pending.
 
 ### Running on another machine
 

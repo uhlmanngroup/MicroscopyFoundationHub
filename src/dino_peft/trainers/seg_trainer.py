@@ -1,15 +1,17 @@
+import json
 import yaml
 import torch
 import torch.nn as nn
 import monai
 import inspect
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, RandomSampler
 import torch.nn.functional as F
 from copy import deepcopy
 
 from dino_peft.datasets.lucchi_seg import LucchiSegDataset
 from dino_peft.datasets.droso_seg import DrosoSegDataset
 from dino_peft.datasets.paired_dirs_seg import PairedDirsSegDataset
+from dino_peft.datasets.pooled_ablation import select_training_subset, split_indices
 from dino_peft.utils.transforms import em_seg_transforms, em_seg_online_augment, denorm_imagenet
 from dino_peft.utils.viz import colorize_mask
 from dino_peft.utils.plots import save_triptych_grid
@@ -255,13 +257,20 @@ class SegTrainer:
         )
 
         # -------- 10% validation split ----------
-        val_ratio = float(self.cfg.get("val_ratio", 0.1))
-        n = len(base_ds)
-        n_val = max(1, int(round(n * val_ratio)))
-        n_train = n - n_val
-        g = torch.Generator().manual_seed(int(self.cfg.get("split_seed", 42)))
-        perm = torch.randperm(n, generator=g).tolist()
-        train_idx, val_idx = perm[:n_train], perm[n_train:]
+        train_idx, val_idx = split_indices(
+            len(base_ds),
+            float(self.cfg.get("val_ratio", 0.1)),
+            int(self.cfg.get("split_seed", 42)),
+        )
+        original_train_size = len(train_idx)
+        ablation_enabled = bool(self.cfg.get("pooled_ablation"))
+        if ablation_enabled:
+            train_idx, subset_manifest = select_training_subset(
+                self.cfg, base_ds.pairs, train_idx, val_idx,
+            )
+            (self.out_dir / "training_subset.json").write_text(
+                json.dumps(subset_manifest, indent=2) + "\n", encoding="utf-8",
+            )
 
         def make_subset_dataset(src_ds, index_list, transform):
             ds = _build_dataset(
@@ -293,10 +302,17 @@ class SegTrainer:
 
         # -------- loaders ----------
         pin = (self.device.type == "cuda")
+        sampler = None
+        if ablation_enabled:
+            # A RandomSampler without replacement concatenates shuffled passes
+            # when num_samples exceeds the subset size. Keeping the original
+            # number of draws also preserves the last batch size.
+            sampler = RandomSampler(self.train_ds, replacement=False, num_samples=original_train_size)
         self.train_loader = DataLoader(
             self.train_ds,
             batch_size=self.cfg["batch_size"],
-            shuffle=True,
+            shuffle=sampler is None,
+            sampler=sampler,
             num_workers=self.cfg["num_workers"],
             pin_memory=pin,
             collate_fn=self._pad_collate,
@@ -466,6 +482,9 @@ class SegTrainer:
         epoch_seconds = []
         epochs_since_improve = 0
         epochs_completed = 0
+        optimizer_updates = 0
+        best_optimizer_updates = 0
+        updates_per_epoch = len(self.train_loader)
         best_train_loss = float("inf")
         last_train_loss = float("inf")
         last_val_loss = float("inf")
@@ -505,8 +524,9 @@ class SegTrainer:
                 if self.clip_grad_norm and self.clip_grad_norm > 0:
                     torch.nn.utils.clip_grad_norm_(self.trainable_params, max_norm=self.clip_grad_norm)
                 self.optimizer.step()
+                optimizer_updates += 1
                 running += loss.item()
-            avg_train = running / max(1, len(self.train_loader))
+            avg_train = running / max(1, updates_per_epoch)
             augmented_images_last_epoch = augmented_images_epoch
             augmented_images_total += augmented_images_epoch
 
@@ -607,6 +627,7 @@ class SegTrainer:
                 "backbone_lora": {k: v for k, v in self.backbone.model.state_dict().items() if "lora_" in k},
                 "cfg": self.cfg,
                 "epoch": int(epoch),
+                "optimizer_updates": optimizer_updates,
                 "val_loss": float(val_loss),
             }
             if self.full_finetune:
@@ -618,6 +639,7 @@ class SegTrainer:
             if val_loss < best_val:
                 best_val = float(val_loss)
                 best_epoch = epoch
+                best_optimizer_updates = optimizer_updates
                 best_train_loss = float(avg_train)
                 epochs_since_improve = 0
                 torch.save(ckpt, best_path)
@@ -640,6 +662,9 @@ class SegTrainer:
                 "last_epoch": int(epochs_completed),
                 "max_epochs": int(self.epochs),
                 "patience": int(self.patience),
+                "optimizer_updates": optimizer_updates,
+                "best_optimizer_updates": best_optimizer_updates,
+                "updates_per_epoch": updates_per_epoch,
                 "seed": int(self.seed),
                 "modality": self.modality,
                 "data_augmentation": self.data_augmentation,

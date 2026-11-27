@@ -1,0 +1,50 @@
+# Frozen DINOv3 ViT-L/16 subset runs. Submit --rep 1 for the initial study.
+run_tag: 'pooled-data-ablation'
+
+repeats:
+  1: {seed: 1, split_seed: 101}
+  2: {seed: 2, split_seed: 102}
+  3: {seed: 3, split_seed: 103}
+  4: {seed: 4, split_seed: 104}
+  5: {seed: 5, split_seed: 105}
+
+settings:
+  results_root: ${scratch_root}/pooled-data-ablation/dinov3
+  use_lora: false
+  full_finetune: false
+  batch_size: 2
+
+cells:
+  em_a:
+    config: configs/cluster/EM/paired_dinov3_cluster.yaml
+    validate_lucchi: &em_validation
+      dataset_root: ${data_root}/EM/TRIPLET_LUCCHI_FIXED
+      lucchi_root: ${data_root}/EM/Lucchi++
+    settings:
+      <<: &em_settings
+        task_type: seg/triplet-nolora
+        train_img_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/train/images
+        train_mask_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/train/masks
+        test_img_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/images
+        test_mask_dir: ${data_root}/EM/TRIPLET_LUCCHI_FIXED/test/masks
+      experiment_id: '{run_tag}_em_a_frozen_rep{rep}'
+      pooled_ablation: {family: em, experiment: A}
+  em_b:
+    config: configs/cluster/EM/paired_dinov3_cluster.yaml
+    validate_lucchi: *em_validation
+    settings:
+      <<: *em_settings
+      experiment_id: '{run_tag}_em_b_frozen_rep{rep}'
+      pooled_ablation: {family: em, experiment: B}
+  deepbacs_a:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov3_cluster.yaml
+    settings:
+      task_type: seg/triplet/coli-aureus-subtilis-head
+      experiment_id: '{run_tag}_deepbacs_a_frozen_rep{rep}'
+      pooled_ablation: {family: deepbacs, experiment: A}
+  deepbacs_b:
+    config: configs/cluster/deepbacs/deepbacs_triplet_dinov3_cluster.yaml
+    settings:
+      task_type: seg/triplet/coli-aureus-subtilis-head
+      experiment_id: '{run_tag}_deepbacs_b_frozen_rep{rep}'
+      pooled_ablation: {family: deepbacs, experiment: B}

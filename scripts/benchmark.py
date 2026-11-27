@@ -98,7 +98,6 @@ def build_plan(args: argparse.Namespace) -> list[dict]:
     default_tag = suite.get("run_tag", args.suite.stem)
 
     shared = suite.get("settings", {})
-    validation = expand_placeholders(suite.get("validate_lucchi"), paths)
     plan = []
     for cell_name in selected_cells:
         if cell_name not in cells:
@@ -109,6 +108,7 @@ def build_plan(args: argparse.Namespace) -> list[dict]:
             raise ValueError("Run tags must start with a letter or digit and contain only letters, digits, ., _, or -")
         base = load_config(repo_root() / cell["config"], expand=False)
         base = deep_merge(deep_merge(base, shared), cell.get("settings", {}))
+        validation = expand_placeholders(cell.get("validate_lucchi", suite.get("validate_lucchi")), paths)
         for rep in selected_repeats:
             if rep not in repeats:
                 raise ValueError(f"Unknown repetition {rep}. Choose from {', '.join(map(str, repeats))}")

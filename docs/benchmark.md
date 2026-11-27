@@ -122,9 +122,14 @@ frames keep their paired benchmark tiles, including the four SplineDist
 quadrants in each eligible B. subtilis frame.
 
 ```bash
-python -m scripts.data.plan_pooled_ablation --rep 1 --output-dir outputs/pooled-preflight
-python -m scripts.benchmark submit --suite configs/benchmarks/pooled_ablation.yaml --rep 1
+bash slurm/submit_pooled_ablation.sh --dry-run
+bash slurm/submit_pooled_ablation.sh
 ```
+
+Run these commands from the repository root on ScienceCluster. The submit
+script defaults to repeat 1, which queues one job per configuration.
+To save subset manifests without training in an environment that can import
+PyTorch, run `python -m scripts.data.plan_pooled_ablation --rep 1 --output-dir outputs/pooled-preflight`.
 
 Repeat 1 uses 39 and 12 source images in EM and 12 and 3 in DeepBacs. The
 DeepBacs subsets contain 36 and 9 loader samples. The trainer draws successive
@@ -134,7 +139,7 @@ checks determines when training stops. `training_subset.json` records the
 chosen source frames and staged image–mask pairs. `metrics.json` records the
 actual updates at stopping and at the best checkpoint.
 
-Use `--rep 2 --rep 3 --rep 4 --rep 5` in both commands for the remaining
+Pass `--rep 2 --rep 3 --rep 4 --rep 5` to the submit script for the remaining
 repeats. Exact quotas can vary with the original validation split for each
 repeat. Use a fresh preflight output path for another selection.
 

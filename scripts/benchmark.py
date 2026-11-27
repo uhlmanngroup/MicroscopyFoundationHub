@@ -143,7 +143,9 @@ def _check_destinations(plan: list[dict], *, check_existing: bool) -> None:
 
 def run_benchmark(run: dict, slurm_log: Path | None = None) -> None:
     repo = repo_root()
-    if "validate_lucchi" in run:
+    transfer = run.get("size_controlled_transfer")
+    reuse_checkpoint = transfer is not None and transfer.get("reuse_checkpoint", False)
+    if "validate_lucchi" in run and not reuse_checkpoint:
         validation = run["validate_lucchi"]
         subprocess.run(
             [
@@ -156,37 +158,52 @@ def run_benchmark(run: dict, slurm_log: Path | None = None) -> None:
         )
 
     run_dir = _run_dir(run)
-    run_dir.mkdir(parents=True, exist_ok=False)
     cfg_path = run_dir / "config_used.yaml"
-    cfg_path.write_text(yaml.safe_dump(run["config"], sort_keys=False))
-    print(f"Run directory: {run_dir}", flush=True)
+    if not reuse_checkpoint:
+        run_dir.mkdir(parents=True, exist_ok=False)
+        cfg_path.write_text(yaml.safe_dump(run["config"], sort_keys=False))
+        print(f"Run directory: {run_dir}", flush=True)
     try:
-        subprocess.run(
-            [sys.executable, "-m", "scripts.train_em_seg", "--cfg", str(cfg_path)],
-            cwd=repo,
-            check=True,
-        )
-        subprocess.run(
-            [sys.executable, "-m", "scripts.eval_em_seg", "--cfg", str(cfg_path)],
-            cwd=repo,
-            check=True,
-        )
+        if not reuse_checkpoint:
+            subprocess.run(
+                [sys.executable, "-m", "scripts.train_em_seg", "--cfg", str(cfg_path)],
+                cwd=repo,
+                check=True,
+            )
+        if transfer is None:
+            subprocess.run(
+                [sys.executable, "-m", "scripts.eval_em_seg", "--cfg", str(cfg_path)],
+                cwd=repo,
+                check=True,
+            )
+        else:
+            from scripts.size_controlled_transfer import evaluate_run
+
+            evaluate_run(run)
     finally:
-        if slurm_log is not None and slurm_log.is_file():
+        if not reuse_checkpoint and slurm_log is not None and slurm_log.is_file():
             dest = run_dir / "logs"
             dest.mkdir(exist_ok=True)
             shutil.copyfile(slurm_log, dest / "slurm.out")
 
 
-def submit(plan: list[dict], args: argparse.Namespace) -> None:
+def submit(
+    plan: list[dict],
+    args: argparse.Namespace,
+    *,
+    job_name: str | None = None,
+    array_indices: list[int] | None = None,
+) -> tuple[str | None, Path]:
     repo = repo_root()
     submissions = repo / "logs" / "submissions"
     submissions.mkdir(parents=True, exist_ok=True)
-    name = (args.suite or args.cfg).stem
+    name = job_name or (args.suite or args.cfg).stem
     directory = Path(mkdtemp(prefix=f"{name}-", dir=submissions))
     snapshot = directory / "runs.yaml"
     snapshot.write_text(yaml.safe_dump({"runs": plan}, sort_keys=False))
-    array = f"0-{len(plan) - 1}"
+    if array_indices == []:
+        return None, snapshot
+    array = f"0-{len(plan) - 1}" if array_indices is None else ",".join(map(str, array_indices))
     if args.parallel:
         array += f"%{args.parallel}"
     command = [
@@ -202,8 +219,10 @@ def submit(plan: list[dict], args: argparse.Namespace) -> None:
     command.extend([str(repo / "slurm" / "benchmark.sbatch"), str(snapshot)])
     env = {**os.environ, "PY": os.environ.get("PY") or sys.executable}
     job_id = subprocess.check_output(command, cwd=repo, env=env, text=True).strip()
-    print(f"Submitted {len(plan)} run(s) using {snapshot}", file=sys.stderr)
+    count = len(plan) if array_indices is None else len(array_indices)
+    print(f"Submitted {count} run(s) using {snapshot}", file=sys.stderr)
     print(job_id)
+    return job_id, snapshot
 
 
 def _parse_args() -> argparse.Namespace:

@@ -12,6 +12,7 @@ from dino_peft.datasets.lucchi_seg import LucchiSegDataset
 from dino_peft.datasets.droso_seg import DrosoSegDataset
 from dino_peft.datasets.paired_dirs_seg import PairedDirsSegDataset
 from dino_peft.datasets.pooled_ablation import select_training_subset, split_indices
+from dino_peft.datasets.source_subset import resolve_source_subset
 from dino_peft.utils.transforms import em_seg_transforms, em_seg_online_augment, denorm_imagenet
 from dino_peft.utils.viz import colorize_mask
 from dino_peft.utils.plots import save_triptych_grid
@@ -256,18 +257,26 @@ class SegTrainer:
             transform=None,
         )
 
-        # -------- 10% validation split ----------
-        train_idx, val_idx = split_indices(
-            len(base_ds),
-            float(self.cfg.get("val_ratio", 0.1)),
-            int(self.cfg.get("split_seed", 42)),
-        )
-        original_train_size = len(train_idx)
-        ablation_enabled = bool(self.cfg.get("pooled_ablation"))
-        if ablation_enabled:
-            train_idx, subset_manifest = select_training_subset(
-                self.cfg, base_ds.pairs, train_idx, val_idx,
+        # -------- training and validation subsets ----------
+        subset_manifest = None
+        if self.cfg.get("source_subset"):
+            if self.cfg.get("pooled_ablation"):
+                raise ValueError("A training run cannot combine source_subset and pooled_ablation")
+            train_idx, val_idx, matched_train_samples, subset_manifest = resolve_source_subset(
+                self.cfg, base_ds.pairs,
             )
+        else:
+            train_idx, val_idx = split_indices(
+                len(base_ds),
+                float(self.cfg.get("val_ratio", 0.1)),
+                int(self.cfg.get("split_seed", 42)),
+            )
+            matched_train_samples = len(train_idx)
+            if self.cfg.get("pooled_ablation"):
+                train_idx, subset_manifest = select_training_subset(
+                    self.cfg, base_ds.pairs, train_idx, val_idx,
+                )
+        if subset_manifest is not None:
             (self.out_dir / "training_subset.json").write_text(
                 json.dumps(subset_manifest, indent=2) + "\n", encoding="utf-8",
             )
@@ -303,11 +312,11 @@ class SegTrainer:
         # -------- loaders ----------
         pin = (self.device.type == "cuda")
         sampler = None
-        if ablation_enabled:
+        if subset_manifest is not None:
             # A RandomSampler without replacement concatenates shuffled passes
             # when num_samples exceeds the subset size. Keeping the original
             # number of draws also preserves the last batch size.
-            sampler = RandomSampler(self.train_ds, replacement=False, num_samples=original_train_size)
+            sampler = RandomSampler(self.train_ds, replacement=False, num_samples=matched_train_samples)
         self.train_loader = DataLoader(
             self.train_ds,
             batch_size=self.cfg["batch_size"],

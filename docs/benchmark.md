@@ -149,6 +149,38 @@ completed run as a separate `--manifest` argument to
 The report reads the `metrics.json` alongside each manifest. A preflight
 manifest supplies counts while its test results are pending.
 
+### Size-controlled cross-domain transfer
+
+The transfer extension trains one frozen DINOv3 ViT-L/16 head per source from
+the completed Experiment A manifests. It uses the exact 13 source images per
+EM dataset and four per DeepBacs dataset, including their existing paired
+tiles. Each head uses its own source's portion of the A validation split and
+the same optimizer update cadence as A (120 for EM, 52 for DeepBacs).
+
+From the repository root on ScienceCluster, inspect the planned checkpoints,
+manifests, and target tests before submitting:
+
+```bash
+bash slurm/submit_size_controlled_transfer.sh --dry-run
+bash slurm/submit_size_controlled_transfer.sh
+```
+
+The archived individual VNC and B. subtilis models used different training
+images. The VNC source used 15 slices from the original individual VNC split,
+while the controlled run uses the 13 slices in the Experiment A manifest.
+The B. subtilis source used 29 tiles from eight frames, while the controlled
+run uses 16 tiles from four frames. The submission uses the benchmark's H100
+array and existing Python environment.
+
+Each source is evaluated on the other two datasets with the original
+cross-domain test protocol. This uses the individual VNC test split and the
+60 paired E. coli test tiles. After all GPU tasks succeed, a dependent job
+compares foreground IoU for the 12 directed pairs against the archived
+five-seed transfer results. The tables and figures are under
+`${scratch_root}/size-controlled-transfer/dinov3/evaluation/comparison/`.
+If the A run folders moved, pass their manifests as `--em-manifest PATH`
+and `--deepbacs-manifest PATH` to the submit script.
+
 ### Running on another machine
 
 Use the same launcher and set the path placeholders for your machine. For

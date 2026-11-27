@@ -8,9 +8,6 @@ import re
 from collections import Counter
 from pathlib import Path
 
-import torch
-
-
 DATASET_GROUPS = {
     "em": ("lucchi", "droso", "kasthuri"),
     "deepbacs": ("coli", "aureus", "subtilis"),
@@ -23,6 +20,8 @@ AUREUS_TRAIN_FRAME = re.compile(r"JE2NileRed_oilp22_PMP_101220_(?:00[1-6])?")
 
 def split_indices(n: int, val_ratio: float, split_seed: int) -> tuple[list[int], list[int]]:
     """Reproduce the benchmark's validation split on the full paired dataset."""
+    import torch
+
     n_val = max(1, int(round(n * val_ratio)))
     n_train = n - n_val
     generator = torch.Generator().manual_seed(split_seed)
@@ -39,31 +38,27 @@ def _subtilis_parent_frame(source: str) -> str:
     return f"train_{10 * int(quadrant[1]) - 3}"
 
 
-def _native_deepbacs_samples(pairs: list[tuple[Path, Path]]) -> list[tuple[str, str]]:
-    """Read the species and parent IDs from preserved DeepBacs filenames."""
-    samples = []
-    for image, _ in pairs:
-        source = TILE_SUFFIX.sub("", image.stem)
-        if COLI_TRAIN_FRAME.fullmatch(source):
-            samples.append(("coli", source))
-        elif AUREUS_TRAIN_FRAME.fullmatch(source):
-            samples.append(("aureus", source))
-        elif SPLINEDIST_TRAIN_PATCH.fullmatch(source):
-            samples.append(("subtilis", _subtilis_parent_frame(source)))
-        else:
-            raise ValueError(
-                f"Unrecognized native DeepBacs training filename: {image.name}. "
-                "Set pooled_ablation.mapping_path for a renamed triplet."
-            )
-    return samples
+def _native_deepbacs_sample(stem: str) -> tuple[str, str]:
+    """Read the species and parent ID from a preserved DeepBacs filename."""
+    source = TILE_SUFFIX.sub("", stem)
+    if COLI_TRAIN_FRAME.fullmatch(source):
+        return "coli", source
+    if AUREUS_TRAIN_FRAME.fullmatch(source):
+        return "aureus", source
+    if SPLINEDIST_TRAIN_PATCH.fullmatch(source):
+        return "subtilis", _subtilis_parent_frame(source)
+    raise ValueError(
+        f"Unrecognized native DeepBacs training filename: {stem}. "
+        "Pass the original composer mapping for a renamed triplet."
+    )
 
 
-def _mapped_deepbacs_samples(path: Path, pairs: list[tuple[Path, Path]]) -> list[tuple[str, str]]:
-    """Recover parent IDs from the composer mapping, including copied triplets."""
+def _deepbacs_train_mapping(path: Path) -> dict[str, tuple[dict, str]]:
+    """Read the train rows and source IDs from a DeepBacs composer mapping."""
     if not path.is_file():
         raise FileNotFoundError(
             f"DeepBacs source mapping not found: {path}. "
-            "Set pooled_ablation.mapping_path to the original triplet mapping.csv."
+            "Pass the original triplet mapping.csv."
         )
     train_rows = {}
     test_sources = set()
@@ -96,6 +91,15 @@ def _mapped_deepbacs_samples(path: Path, pairs: list[tuple[Path, Path]]) -> list
             else:
                 raise ValueError(f"Unexpected DeepBacs split {split!r} in {path}")
 
+    for row, source in train_rows.values():
+        if (row["source_dataset"], source) in test_sources:
+            raise ValueError(f"DeepBacs source {source} appears in both train and test in {path}")
+    return train_rows
+
+
+def _mapped_deepbacs_samples(path: Path, pairs: list[tuple[Path, Path]]) -> list[tuple[str, str]]:
+    """Recover parent IDs from the composer mapping, including copied triplets."""
+    train_rows = _deepbacs_train_mapping(path)
     staged_stems = {image.stem for image, _ in pairs}
     if train_rows.keys() != staged_stems:
         raise ValueError(f"DeepBacs mapping {path} does not cover the same staged training pairs")
@@ -107,10 +111,7 @@ def _mapped_deepbacs_samples(path: Path, pairs: list[tuple[Path, Path]]) -> list
             f"train/images/{image.name}", f"train/masks/{mask.name}",
         ):
             raise ValueError(f"Staged DeepBacs pair {image.name} and {mask.name} differs from {path}")
-        sample = (row["source_dataset"], source)
-        if sample in test_sources:
-            raise ValueError(f"DeepBacs source {source} appears in both train and test in {path}")
-        samples.append(sample)
+        samples.append((row["source_dataset"], source))
     return samples
 
 
@@ -147,7 +148,7 @@ def select_training_subset(
         if "mapping_path" in options or mapping_path.is_file():
             samples = _mapped_deepbacs_samples(mapping_path, pairs)
         else:
-            samples = _native_deepbacs_samples(pairs)
+            samples = [_native_deepbacs_sample(image.stem) for image, _ in pairs]
     else:
         samples = []
         for image, _ in pairs:

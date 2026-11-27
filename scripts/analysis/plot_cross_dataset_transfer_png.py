@@ -111,13 +111,14 @@ def style_axes(ax: plt.Axes, xlim: tuple[float, float], xlabel: str) -> None:
         ax.spines[side].set_linewidth(0.8)
 
 
-def labeled_bar(ax: plt.Axes, x: float, mean: float, sd: float,
+def labeled_bar(ax: plt.Axes, x: float, mean: float, sd: float | None,
                 color: str, width: float = 0.7,
                 label_offset: float = 0.018) -> None:
     ax.bar(x, mean, width=width, color=color, edgecolor="none", zorder=2)
-    ax.errorbar(x, mean, yerr=sd, fmt="none", ecolor=INK,
-                elinewidth=1.35, capsize=4, capthick=1.35, zorder=3)
-    ax.text(x, mean + sd + label_offset, f"{mean:.3f}", ha="center",
+    if sd is not None:
+        ax.errorbar(x, mean, yerr=sd, fmt="none", ecolor=INK,
+                    elinewidth=1.35, capsize=4, capthick=1.35, zorder=3)
+    ax.text(x, mean + (sd or 0) + label_offset, f"{mean:.3f}", ha="center",
             va="bottom", fontsize=11.5, color=INK)
 
 

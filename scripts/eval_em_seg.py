@@ -24,7 +24,7 @@ from dino_peft.backbones import build_backbone, patch_tokens_to_grid, resolve_ba
 from dino_peft.models.head_seg1x1 import SegHeadDeconv
 from dino_peft.models.head_unet import UNetDecoder
 from dino_peft.models.lora import apply_peft
-from dino_peft.utils.paths import setup_run_dir, update_metrics
+from dino_peft.utils.paths import resolve_run_dir, update_metrics
 from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
 from dino_peft.utils.sample_groups import (
     infer_expected_group_count,
@@ -450,29 +450,28 @@ def main():
         required=True,
         help="Training YAML or saved config_used.yaml / config_runtime.yaml",
     )
-    ap.add_argument("--ckpt", default="", help="Optional checkpoint path; if empty, auto-pick latest in run directory")
+    ap.add_argument("--ckpt", default="", help="Checkpoint path, defaults to ckpts/best_model.pt in the configured run directory")
+    ap.add_argument("--output-dir", type=Path, help="Directory for evaluation results and previews")
+    ap.add_argument("--test-img-dir", type=Path, help="Override the test image directory saved in the checkpoint")
+    ap.add_argument("--test-mask-dir", type=Path, help="Override the test mask directory saved in the checkpoint")
     ap.add_argument("--out_csv", default="", help="Optional metrics output; if empty, write run_dir/metrics_test.csv")
     args = ap.parse_args()
 
     cfg = load_config(args.cfg)
-    task_type = cfg.get("task_type", "seg")
-    if "experiment_id" in cfg and "results_root" in cfg:
-        run_dir = setup_run_dir(
-            cfg,
-            task_type=task_type,
-            subdirs=("figs", "figs/eval_previews"),
-            save_config=False,
-        )
-    else:
-        run_dir = Path(cfg["out_dir"]).expanduser()
-        (run_dir / "figs" / "eval_previews").mkdir(parents=True, exist_ok=True)
-
-    # auto-pick checkpoint if not provided
-    ckpt_path = Path(args.ckpt).expanduser() if args.ckpt else best_checkpoint(run_dir)
     if args.ckpt:
+        ckpt_path = Path(args.ckpt).expanduser()
         run_dir = ckpt_path.parent.parent
-        (run_dir / "figs" / "eval_previews").mkdir(parents=True, exist_ok=True)
-    out_csv   = Path(args.out_csv).expanduser() if args.out_csv else (run_dir / "metrics_test.csv")
+    else:
+        if "experiment_id" in cfg and "results_root" in cfg:
+            run_dir = resolve_run_dir(cfg, cfg.get("task_type", "seg"))
+        else:
+            run_dir = Path(cfg["out_dir"]).expanduser()
+        ckpt_path = best_checkpoint(run_dir)
+
+    if args.output_dir:
+        run_dir = args.output_dir.expanduser()
+    (run_dir / "figs" / "eval_previews").mkdir(parents=True, exist_ok=True)
+    out_csv = Path(args.out_csv).expanduser() if args.out_csv else (run_dir / "metrics_test.csv")
 
     print(f"[eval_em_seg] run_dir={run_dir}")
     print(f"[eval_em_seg] ckpt_path={ckpt_path}")
@@ -482,7 +481,13 @@ def main():
     # load checkpoint (LoRA + head)
     ckpt = torch.load(ckpt_path, map_location=device)
     ckpt_cfg = ckpt.get("cfg", {}) or {}
-    eval_cfg = ckpt_cfg if ckpt_cfg else cfg
+    eval_cfg = dict(ckpt_cfg or cfg)
+    if ckpt_cfg:
+        print("[eval_em_seg] using checkpoint settings with any explicit test path overrides.")
+    if args.test_img_dir:
+        eval_cfg["test_img_dir"] = str(args.test_img_dir.expanduser())
+    if args.test_mask_dir:
+        eval_cfg["test_mask_dir"] = str(args.test_mask_dir.expanduser())
     modality = _resolve_modality(eval_cfg)
     crop_size = int(
         eval_cfg.get("center_crop_size", eval_cfg.get("deepbacs_center_crop_size", 448))
@@ -490,16 +495,12 @@ def main():
     if crop_size <= 0:
         raise ValueError(f"center_crop_size must be positive, got {crop_size}")
     eval_cfg["center_crop_size"] = crop_size
-    if ckpt_cfg:
-        print("[eval_em_seg] using cfg from checkpoint for model/data settings.")
-    lora_cfg_source = ckpt_cfg if ckpt_cfg else cfg
-
     # model
     backbone_cfg = resolve_backbone_cfg(eval_cfg)
     bb = build_backbone(backbone_cfg, device=device)
     audit = apply_peft(
         bb.model,
-        lora_cfg_source,
+        eval_cfg,
         run_dir=run_dir,
         backbone_info=backbone_cfg,
         write_report=False,
@@ -509,6 +510,9 @@ def main():
     # dataset (test split from eval cfg)
     t = em_seg_transforms(clahe_norm=bool(eval_cfg.get("clahe_norm", False)))
     ds = build_dataset_from_cfg(eval_cfg, split="test", transform=t)
+    print(f"[eval_em_seg] test pairs={len(ds)}")
+    print(f"[eval_em_seg] test images={eval_cfg['test_img_dir']}")
+    print(f"[eval_em_seg] test masks={eval_cfg['test_mask_dir']}")
 
     loader = DataLoader(
         ds,

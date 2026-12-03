@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -48,6 +49,8 @@ def _resolve_config(cfg: dict, overrides: list[str], paths: dict) -> dict:
     if type(seed) is not int or not 0 <= seed < 2**32:
         raise ValueError("Set an integer training seed in the config, suite, or with --set seed=…")
     cfg["seed_explicit"] = True
+    if not isinstance(cfg.get("wandb", False), bool):
+        raise ValueError("Set wandb to true or false.")
     modality = str(cfg.get("modality", "em")).strip().lower()
     image_size = cfg.get("img_size", {"mode": "native"})
     if modality in {"deepbacs", "monusac"} and (
@@ -141,9 +144,49 @@ def _check_destinations(plan: list[dict], *, check_existing: bool) -> None:
             raise FileExistsError(f"Run directory already exists: {path}. Choose a new experiment_id or run tag.")
 
 
+def _log_wandb_run(wandb, run_dir: Path, experiment_id: str) -> None:
+    metrics = json.loads((run_dir / "metrics.json").read_text())
+    history = metrics["train"]["epoch_history"]
+    foreground_iou = metrics["eval"]["foreground_iou"]
+
+    settings = wandb.Settings(
+        console="off",
+        disable_git=True,
+        disable_job_creation=True,
+        save_code=False,
+        x_disable_machine_info=True,
+        x_disable_meta=True,
+        x_disable_stats=True,
+    )
+    with wandb.init(name=experiment_id, dir=run_dir, mode="offline", settings=settings) as tracking:
+        tracking.define_metric("epoch")
+        tracking.define_metric("train/loss", step_metric="epoch")
+        tracking.define_metric("val/loss", step_metric="epoch")
+        for epoch in history:
+            tracking.log({
+                "epoch": epoch["epoch"],
+                "train/loss": epoch["train_loss"],
+                "val/loss": epoch["val_loss"],
+            })
+        tracking.summary["test/foreground_iou"] = foreground_iou
+
+
 def run_benchmark(run: dict, slurm_log: Path | None = None) -> None:
     repo = repo_root()
+    cfg = run["config"]
     transfer = run.get("size_controlled_transfer")
+    wandb = None
+    if cfg.get("wandb", False):
+        if transfer is not None:
+            raise ValueError("W&B logging is available for standard train-and-test benchmarks.")
+        try:
+            import wandb
+        except ImportError as exc:
+            raise ValueError(
+                "W&B is unavailable in the benchmark environment. "
+                "Update it with configs/environments/cluster-conda.yml."
+            ) from exc
+
     reuse_checkpoint = transfer is not None and transfer.get("reuse_checkpoint", False)
     if "validate_lucchi" in run and not reuse_checkpoint:
         validation = run["validate_lucchi"]
@@ -161,7 +204,7 @@ def run_benchmark(run: dict, slurm_log: Path | None = None) -> None:
     cfg_path = run_dir / "config_used.yaml"
     if not reuse_checkpoint:
         run_dir.mkdir(parents=True, exist_ok=False)
-        cfg_path.write_text(yaml.safe_dump(run["config"], sort_keys=False))
+        cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False))
         print(f"Run directory: {run_dir}", flush=True)
     try:
         if not reuse_checkpoint:
@@ -176,6 +219,8 @@ def run_benchmark(run: dict, slurm_log: Path | None = None) -> None:
                 cwd=repo,
                 check=True,
             )
+            if wandb is not None:
+                _log_wandb_run(wandb, run_dir, cfg["experiment_id"])
         else:
             from scripts.size_controlled_transfer import evaluate_run
 

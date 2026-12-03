@@ -8,11 +8,12 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import yaml
 
 from dino_peft.config import repo_root
+from dino_peft.utils.paths import update_metrics
 from scripts import benchmark
 from scripts.eval_transferability import checkpoint_path
 
@@ -121,6 +122,48 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(evaluation[2], "scripts.eval_em_seg")
             self.assertEqual(training[4], evaluation[4])
             self.assertEqual(yaml.safe_load((run_dir / "config_used.yaml").read_text()), run["config"])
+
+    def test_wandb_exports_both_curves_and_the_test_iou_to_one_offline_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = {"config": {
+                "results_root": directory, "experiment_id": "lucchi-check", "seed": 1, "wandb": True,
+            }}
+            run_dir = benchmark._run_dir(run)
+            history = [
+                {"epoch": 1, "train_loss": 0.123456789, "val_loss": 0.234567891},
+                {"epoch": 2, "train_loss": 0.121234567, "val_loss": 0.232345678},
+                {"epoch": 3, "train_loss": 0.109876543, "val_loss": 0.223456789},
+            ]
+            foreground_iou = 0.543219876
+
+            def write_metrics(command, **kwargs):
+                if command[2] == "scripts.train_em_seg":
+                    update_metrics(run_dir, "train", {"epoch_history": history})
+                elif command[2] == "scripts.eval_em_seg":
+                    update_metrics(run_dir, "eval", {"foreground_iou": foreground_iou})
+
+            tracking = Mock(summary={})
+            wandb_run = contextlib.nullcontext(tracking)
+            wandb = Mock(init=Mock(return_value=wandb_run))
+            with (
+                patch.dict(sys.modules, {"wandb": wandb}),
+                patch.object(benchmark.subprocess, "run", side_effect=write_metrics),
+            ):
+                benchmark.run_benchmark(run)
+
+            wandb.init.assert_called_once_with(
+                name="lucchi-check", dir=run_dir, mode="offline", settings=wandb.Settings.return_value,
+            )
+            tracking.define_metric.assert_any_call("train/loss", step_metric="epoch")
+            tracking.define_metric.assert_any_call("val/loss", step_metric="epoch")
+            self.assertEqual(
+                [call.args[0] for call in tracking.log.call_args_list],
+                [
+                    {"epoch": item["epoch"], "train/loss": item["train_loss"], "val/loss": item["val_loss"]}
+                    for item in history
+                ],
+            )
+            self.assertEqual(tracking.summary["test/foreground_iou"], foreground_iou)
 
 
 if __name__ == "__main__":

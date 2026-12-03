@@ -6,3 +6,4 @@ dependencies:
   - pip=25.2
   - setuptools=80.9.0
   - wheel=0.45.1
+  - wandb=0.29.0

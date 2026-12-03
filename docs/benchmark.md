@@ -111,6 +111,53 @@ The [archived triplet recipe](../configs/benchmarks/history/em_triplet_original.
 keeps the original output identities. `slurm/legacy/` retains earlier launchers
 for interpreting historical results.
 
+### Offline W&B smoke test
+
+Add the pinned W&B SDK to the existing ScienceCluster environment from the
+repository root. The SDK is W&B 0.29.0 from conda-forge, licensed under MIT.
+This release has a Linux build for Python 3.10.
+[Conda package](https://anaconda.org/conda-forge/wandb/files) · [SDK release and license](https://pypi.org/project/wandb/0.29.0/)
+
+```bash
+module load miniforge3
+conda env update --prefix "$HOME/data/conda/envs/dino-peft" \
+  --file configs/environments/cluster-conda.yml
+conda activate "$HOME/data/conda/envs/dino-peft"
+export PY="$CONDA_PREFIX/bin/python"
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+```
+
+Preview the three-epoch Lucchi++ run. Repeat 1 uses training seed 1 and split
+seed 101. This launches one Slurm task when submitted with the dry-run flags
+removed.
+
+```bash
+python -m scripts.benchmark submit \
+  --suite configs/benchmarks/dinov3.yaml \
+  --cell em_lucchi_frozen --rep 1 --run-tag lucchi-check \
+  --set epochs=3 --set wandb=true --dry-run --show-config
+```
+
+`wandb=true` enables offline logging. The launcher saves one
+`wandb/offline-run-*` directory inside the benchmark output after test
+evaluation. The record contains the two loss curves and the scalar test
+foreground IoU. Keep the normal run files, including previews and checkpoints,
+in the benchmark output.
+
+On a machine with network access to W&B and the W&B CLI, run `wandb login` if
+needed and sync the specific offline directory. Use the entity and project
+slugs from the private project's URL.
+[Offline sync guide](https://docs.coreweave.com/support/models/articles/is-it-possible-to-save-metrics-offline-a)
+
+```bash
+wandb sync --entity "$WANDB_ENTITY" --project "$WANDB_PROJECT" "$OFFLINE_RUN_DIR"
+```
+
+Check for three points each in `train/loss` and `val/loss` on the epoch axis.
+Compare the W&B summary value `test/foreground_iou` with
+`eval.foreground_iou` in the run's `metrics.json`. Both values come from the
+held-out test evaluation of `ckpts/best_model.pt`.
+
 ### Pooled training data ablation
 
 The [ablation suite](../configs/benchmarks/pooled_ablation.yaml) reserves the

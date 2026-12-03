@@ -497,6 +497,7 @@ class SegTrainer:
         best_train_loss = float("inf")
         last_train_loss = float("inf")
         last_val_loss = float("inf")
+        epoch_history = [] if self.cfg.get("wandb", False) else None
         for epoch in range(1, self.epochs + 1):
             epoch_started = _time.perf_counter()
             self.backbone.train(self.full_finetune or self.lora_enabled)
@@ -615,6 +616,12 @@ class SegTrainer:
             val_loss /= max(1, len(self.val_loader))
             last_train_loss = float(avg_train)
             last_val_loss = float(val_loss)
+            if epoch_history is not None:
+                epoch_history.append({
+                    "epoch": epoch,
+                    "train_loss": last_train_loss,
+                    "val_loss": last_val_loss,
+                })
             epochs_completed = epoch
             epoch_seconds.append(_time.perf_counter() - epoch_started)
             peak_note = ""
@@ -695,5 +702,6 @@ class SegTrainer:
                     float(torch.cuda.max_memory_allocated() / 2**30)
                     if self.device.type == "cuda" else None
                 ),
+                **({"epoch_history": epoch_history} if epoch_history is not None else {}),
             },
         )

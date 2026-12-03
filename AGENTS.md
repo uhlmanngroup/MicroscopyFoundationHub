@@ -5,3 +5,5 @@ Read the shared rules in `../cats-research-playbook/AGENTS.md` before working on
 For a task covered by the Playbook, open the relevant `SKILL.md` under `../cats-research-playbook/skills/`. If the local Playbook is unavailable, ask Cat for its location.
 
 Record project-specific decisions here once Cat approves them.
+
+The Lucchi++ W&B smoke test uses the frozen DINOv3-L benchmark cell, repeat 1, and three epochs. W&B logging is opt-in and offline. Sync the smoke test's metrics to Cat's private project. Use the full five-seed runs for scientific comparisons.

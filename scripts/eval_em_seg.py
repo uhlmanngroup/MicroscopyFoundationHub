@@ -21,7 +21,11 @@ from dino_peft.utils.transforms import em_seg_transforms, denorm_imagenet
 from dino_peft.utils.viz import colorize_mask
 from dino_peft.utils.plots import save_triptych_grid
 from dino_peft.backbones import build_backbone, patch_tokens_to_grid, resolve_backbone_cfg
-from dino_peft.models import build_segmentation_head
+from dino_peft.models import (
+    build_segmentation_head,
+    read_segmentation_checkpoint,
+    restore_segmentation_weights,
+)
 from dino_peft.models.lora import apply_peft
 from dino_peft.utils.paths import resolve_run_dir, update_metrics
 from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
@@ -477,11 +481,8 @@ def main():
 
     device = _pick_device(cfg.get("device"))
 
-    # load checkpoint (LoRA + head)
-    ckpt = torch.load(ckpt_path, map_location=device)
-    ckpt_cfg = ckpt.get("cfg", {}) or {}
-    eval_cfg = dict(ckpt_cfg or cfg)
-    if ckpt_cfg:
+    ckpt, eval_cfg = read_segmentation_checkpoint(ckpt_path, cfg, device=device)
+    if ckpt.get("cfg"):
         print("[eval_em_seg] using checkpoint settings with any explicit test path overrides.")
     if args.test_img_dir:
         eval_cfg["test_img_dir"] = str(args.test_img_dir.expanduser())
@@ -528,29 +529,13 @@ def main():
         eval_cfg["num_classes"],
         device=device,
     )
-    head.load_state_dict(ckpt["head"])
-    backbone_full = ckpt.get("backbone")
-    if backbone_full:
-        result = bb.model.load_state_dict(backbone_full, strict=False)
-        if result.missing_keys:
-            print(f"[eval_em_seg][warn] Missing backbone keys: {result.missing_keys[:10]}")
-        if result.unexpected_keys:
-            print(f"[eval_em_seg][warn] Unexpected backbone keys: {result.unexpected_keys[:10]}")
-    else:
-        bb_state = bb.model.state_dict()
-        lora_dict = ckpt.get("backbone_lora", {})
-        if audit is None and lora_dict:
-            print("[eval_em_seg][warn] Checkpoint has LoRA weights, but LoRA is disabled in eval config.")
-        if audit is not None and not lora_dict:
-            print("[eval_em_seg][warn] LoRA enabled but checkpoint missing backbone_lora weights.")
-        matched = 0
-        for k, v in lora_dict.items():
-            if k in bb_state:
-                bb_state[k] = v
-                matched += 1
-        if lora_dict and matched == 0:
-            print("[eval_em_seg][warn] LoRA weights did not match any backbone keys; check backbone variant/config.")
-        bb.model.load_state_dict(bb_state, strict=False)
+    restore_segmentation_weights(
+        bb.model,
+        head,
+        ckpt,
+        lora_enabled=audit is not None,
+        warn=lambda message: print(f"[eval_em_seg][warn] {message}"),
+    )
 
     bb.eval(); head.eval()
     preview_n = int(eval_cfg.get("eval_preview_n", 4))

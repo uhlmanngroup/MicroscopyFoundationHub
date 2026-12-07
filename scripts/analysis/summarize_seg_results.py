@@ -23,7 +23,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 import yaml
 
 from dino_peft.backbones import resolve_backbone_cfg
-from dino_peft.models.lora import resolve_full_finetune
+from microvfm.models.lora import resolve_full_finetune
 METRIC_KEYS: Tuple[str, ...] = (
     "mean_dice",
     "mean_iou",

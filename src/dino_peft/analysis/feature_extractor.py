@@ -2,10 +2,13 @@
 # Python file for extracting features from images using DINO backbones.
 
 import torch
-import torch.nn.functional as F
 import numpy as np
 from pathlib import Path
 import re
+
+from microvfm.features import extract_embeddings, pad_images
+from microvfm.models import read_checkpoint
+from microvfm.models.lora import apply_peft, restore_feature_lora_weights
 
 from dino_peft.backbones import (
     build_backbone,
@@ -14,34 +17,8 @@ from dino_peft.backbones import (
     resolve_preprocess_cfg,
 )
 from dino_peft.datasets.flat_image_folder import FlatImageFolder
-from dino_peft.models.lora import apply_peft
+from dino_peft.utils.image_size import is_center_crop
 from dino_peft.utils.sample_groups import infer_sample_grouping
-
-def _count_lora_matches(lora_state: dict, model_state: dict) -> int:
-    return sum(1 for k in lora_state.keys() if k in model_state)
-
-
-def _remap_lora_state(lora_state: dict, model_state: dict) -> tuple[dict, str]:
-    if not lora_state:
-        return lora_state, "empty"
-
-    candidates = []
-    base_matches = _count_lora_matches(lora_state, model_state)
-    candidates.append(("as-is", lora_state, base_matches))
-
-    if any(k.startswith("vit.") for k in lora_state.keys()):
-        stripped = {k[len("vit."):]: v for k, v in lora_state.items()}
-        candidates.append(("strip-vit", stripped, _count_lora_matches(stripped, model_state)))
-
-    if any(k.startswith("vit.") for k in model_state.keys()):
-        prefixed = {
-            (k if k.startswith("vit.") else f"vit.{k}"): v
-            for k, v in lora_state.items()
-        }
-        candidates.append(("add-vit", prefixed, _count_lora_matches(prefixed, model_state)))
-
-    best = max(candidates, key=lambda item: item[2])
-    return best[1], best[0]
 
 
 def _infer_dataset_name_from_filename(path_like: str | Path) -> str:
@@ -114,7 +91,7 @@ def extract_features_from_folder(
 
     if checkpoint_path:
         print(f"[feature_extractor] Loading checkpoint: {checkpoint_path}")
-        ckpt = torch.load(checkpoint_path, map_location=device_obj)
+        ckpt = read_checkpoint(checkpoint_path, device=device_obj)
         ckpt_cfg = ckpt.get("cfg", {}) or {}
         ckpt_backbone = resolve_backbone_cfg(ckpt_cfg)
         ckpt_variant = ckpt_backbone.get("variant")
@@ -131,32 +108,20 @@ def extract_features_from_folder(
             write_report=False,
         )
         if audit is not None:
-            replaced = audit.targets
-            lora_state = ckpt.get("backbone_lora") or {}
-            if not lora_state:
-                raise RuntimeError("Checkpoint does not contain backbone_lora weights.")
-            model_state = model.model.state_dict()
-            lora_state, remap_strategy = _remap_lora_state(lora_state, model_state)
+            remap_strategy = restore_feature_lora_weights(model.model, ckpt.get("backbone_lora") or {})
             if remap_strategy != "as-is":
                 print(f"[feature_extractor] Remapped LoRA keys ({remap_strategy}).")
-            missing = []
-            for key, tensor in lora_state.items():
-                if key in model_state:
-                    model_state[key] = tensor
-                else:
-                    missing.append(key)
-            if missing:
-                raise RuntimeError(
-                    f"Missing LoRA keys in backbone: {missing[:5]}{'...' if len(missing) > 5 else ''}"
-                )
-            model.model.load_state_dict(model_state)
             model.eval()
-            print(f"[feature_extractor] Loaded LoRA weights ({len(replaced)} layers) from checkpoint.")
+            print(f"[feature_extractor] Loaded LoRA weights ({len(audit.targets)} layers) from checkpoint.")
         else:
             print("[feature_extractor] Checkpoint has no LoRA weights to load; using base backbone.")
 
     # Data loader using transforms for EM segmentation
     preprocess_cfg = resolve_preprocess_cfg({"backbone": backbone_cfg}, default_img_size=img_size)
+    if is_center_crop(img_size):
+        preprocess_cfg["img_size"] = img_size
+    if is_center_crop(preprocess_cfg["img_size"]):
+        center_crop_size = None
     transform = build_preprocess_transform(
         preprocess_cfg["preset"],
         preprocess_cfg["img_size"],
@@ -170,14 +135,7 @@ def extract_features_from_folder(
 
     def pad_collate(batch):
         images, paths = zip(*batch)
-        max_h = max(img.shape[1] for img in images)
-        max_w = max(img.shape[2] for img in images)
-        padded = []
-        for img in images:
-            pad_h = max_h - img.shape[1]
-            pad_w = max_w - img.shape[2]
-            padded.append(F.pad(img, (0, pad_w, 0, pad_h)))
-        return torch.stack(padded, dim=0), list(paths)
+        return pad_images(images), list(paths)
 
     loader = torch.utils.data.DataLoader(
         dataset,
@@ -192,8 +150,7 @@ def extract_features_from_folder(
     all_paths = []
     for imgs, paths in loader:
         imgs = imgs.to(device_obj, non_blocking=True)
-        output = model(imgs)
-        feats_np = output.global_embedding.cpu().numpy().astype("float32")
+        feats_np = extract_embeddings(model, imgs).cpu().numpy().astype("float32")
         all_features.append(feats_np)
         all_paths.extend(paths)
 

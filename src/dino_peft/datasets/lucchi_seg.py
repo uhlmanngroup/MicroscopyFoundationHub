@@ -53,7 +53,11 @@ class LucchiSegDataset(PairedDirsSegDataset):
         self.binarize  = bool(binarize)
         self.thresh    = int(binarize_threshold)
         self.resize_spec = parse_img_size_config(img_size)
-        self.center_crop_size = _parse_center_crop_size(center_crop_size)
+        self.center_crop_size = (
+            self.resize_spec.size
+            if self.resize_spec.mode == "center_crop"
+            else _parse_center_crop_size(center_crop_size)
+        )
 
         imgs  = _list_images(self.image_dir, recursive)
         masks = _list_images(self.mask_dir,  recursive)

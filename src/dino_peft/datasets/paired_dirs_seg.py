@@ -60,7 +60,11 @@ class PairedDirsSegDataset(Dataset):
         self.binarize  = bool(binarize)
         self.thresh    = int(binarize_threshold)
         self.resize_spec = parse_img_size_config(img_size)
-        self.center_crop_size = _parse_center_crop_size(center_crop_size)
+        self.center_crop_size = (
+            self.resize_spec.size
+            if self.resize_spec.mode == "center_crop"
+            else _parse_center_crop_size(center_crop_size)
+        )
 
         imgs  = _list_files(self.image_dir, recursive)
         masks = _list_files(self.mask_dir,  recursive)
@@ -132,7 +136,7 @@ class PairedDirsSegDataset(Dataset):
                 # fallback: take first channel if convert fails (e.g., unusual mode)
                 mask = mask.split()[0]
 
-        # Optional aligned center crop for both image and mask.
+        # Apply the same crop box to the image and mask.
         if self.center_crop_size is not None:
             crop_h, crop_w = self.center_crop_size
             if img.size != mask.size:
@@ -149,11 +153,12 @@ class PairedDirsSegDataset(Dataset):
             img = img.crop(box)
             mask = mask.crop(box)
 
-        target_hw = compute_resized_hw((img.height, img.width), self.resize_spec)
-        target_wh = (target_hw[1], target_hw[0])
-        if img.size != target_wh:
-            img = img.resize(target_wh, Image.BICUBIC)
-        mask = mask.resize(target_wh, Image.NEAREST)
+        if self.resize_spec.mode != "center_crop":
+            target_hw = compute_resized_hw((img.height, img.width), self.resize_spec)
+            target_wh = (target_hw[1], target_hw[0])
+            if img.size != target_wh:
+                img = img.resize(target_wh, Image.BICUBIC)
+            mask = mask.resize(target_wh, Image.NEAREST)
 
         # transforms
         if self.transform:

@@ -14,7 +14,7 @@ import torch
 
 from dino_peft.backbones import build_backbone, resolve_backbone_cfg
 from dino_peft.config import load_config
-from dino_peft.models.lora import apply_peft
+from microvfm.models.lora import apply_peft
 from dino_peft.utils.paths import setup_run_dir
 
 

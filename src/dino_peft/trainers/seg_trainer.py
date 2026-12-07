@@ -22,10 +22,10 @@ from dino_peft.backbones import (
     resolve_backbone_cfg,
     resolve_preprocess_cfg,
 )
-from dino_peft.models import build_segmentation_head
-from dino_peft.models.lora import apply_peft, lora_parameters, resolve_full_finetune
+from microvfm.models import build_segmentation_head
+from microvfm.models.lora import apply_peft, lora_parameters, resolve_full_finetune
 from dino_peft.utils.paths import setup_run_dir, write_run_info, update_metrics
-from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
+from dino_peft.utils.image_size import resolve_segmentation_img_size
 from dino_peft.utils.sample_groups import (
     infer_expected_group_count,
     infer_sample_grouping,
@@ -126,31 +126,9 @@ class SegTrainer:
 
         self.modality = str(self.cfg.get("modality", "em")).strip().lower() or "em"
         self.cfg["modality"] = self.modality
-        self.center_crop_size = int(
-            self.cfg.get("center_crop_size", self.cfg.get("deepbacs_center_crop_size", 448))
-        )
-        if self.center_crop_size <= 0:
-            raise ValueError(
-                f"center_crop_size must be positive, got {self.center_crop_size}"
-            )
-        self.cfg["center_crop_size"] = self.center_crop_size
-
-        if self.modality in ("deepbacs", "monusac"):
-            requested_img_size = self.cfg.get("img_size")
-            requested_mode = None
-            if isinstance(requested_img_size, dict):
-                requested_mode = str(requested_img_size.get("mode", "")).lower()
-            if requested_mode != "native":
-                print(
-                    f"[SegTrainer] modality={self.modality} forces img_size.mode='native' "
-                    "(no resizing in pipeline)."
-                )
-            self.img_size_cfg = {"mode": "native"}
-        else:
-            self.img_size_cfg = deepcopy(self.cfg.get("img_size", DEFAULT_IMG_SIZE_CFG))
-            if "img_size" not in self.cfg:
-                print("[SegTrainer] img_size not set in config; defaulting to longest_edge=1022.")
+        self.img_size_cfg, self.center_crop_size = resolve_segmentation_img_size(self.cfg)
         self.cfg["img_size"] = deepcopy(self.img_size_cfg)
+        self.cfg["center_crop_size"] = self.center_crop_size
 
         # --- seed (repro) ---
         # Hard failure, not a warning: a missing seed used to fall back to 0 silently,
@@ -679,7 +657,7 @@ class SegTrainer:
                 "augmented_images_last_epoch": int(augmented_images_last_epoch),
                 "augmented_images_total": int(augmented_images_total),
                 "clahe_norm": self.clahe_norm,
-                "center_crop_size": int(self.center_crop_size),
+                "center_crop_size": self.center_crop_size,
                 "params_encoder": int(self.n_params_encoder),
                 "params_decoder": int(self.n_params_decoder),
                 "params_total": int(self.n_params_encoder + self.n_params_decoder),

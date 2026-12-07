@@ -19,8 +19,8 @@ import torch
 import yaml
 
 from dino_peft.backbones import build_backbone
-from dino_peft.models.head_seg1x1 import SegHeadDeconv
-from dino_peft.models.lora import apply_peft
+from microvfm.models.head_seg1x1 import SegHeadDeconv
+from microvfm.models.lora import apply_peft
 from dino_peft.config import load_config as load_project_config
 
 

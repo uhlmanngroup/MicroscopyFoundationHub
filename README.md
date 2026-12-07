@@ -17,8 +17,13 @@ conda env create --prefix "$HOME/data/conda/envs/dino-peft" -f configs/environme
 conda activate "$HOME/data/conda/envs/dino-peft"
 python -m pip install --index-url https://download.pytorch.org/whl/cu121 \
   'torch==2.5.1+cu121' 'torchvision==0.20.1+cu121'
-python -m pip install -c configs/environments/cluster-constraints.txt -e .
+python -m pip install -c configs/environments/cluster-constraints.txt -e . /path/to/microvfm-0.1.0-py3-none-any.whl
 ```
+
+Build the `microvfm` wheel from the library checkout and transfer it to the
+cluster. Substitute its absolute path in the install command. This benchmark
+pins `microvfm==0.1.0` for model adapters, segmentation heads, LoRA, and
+checkpoint loading.
 
 Set the storage locations in [configs/paths.yaml](configs/paths.yaml) for your
 account and follow the [dataset setup](docs/data.md). Download the pretrained

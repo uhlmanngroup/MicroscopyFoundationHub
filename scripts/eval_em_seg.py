@@ -4,7 +4,6 @@
 import argparse
 import csv
 import inspect
-from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
@@ -21,14 +20,14 @@ from dino_peft.utils.transforms import em_seg_transforms, denorm_imagenet
 from dino_peft.utils.viz import colorize_mask
 from dino_peft.utils.plots import save_triptych_grid
 from dino_peft.backbones import build_backbone, patch_tokens_to_grid, resolve_backbone_cfg
-from dino_peft.models import (
+from microvfm.models import (
     build_segmentation_head,
     read_segmentation_checkpoint,
     restore_segmentation_weights,
 )
-from dino_peft.models.lora import apply_peft
+from microvfm.models.lora import apply_peft
 from dino_peft.utils.paths import resolve_run_dir, update_metrics
-from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
+from dino_peft.utils.image_size import resolve_segmentation_img_size
 from dino_peft.utils.sample_groups import (
     infer_expected_group_count,
     infer_sample_grouping,
@@ -83,26 +82,8 @@ def _resolve_modality(cfg: dict) -> str:
 
 
 def _resolve_img_size(cfg: dict):
-    modality = _resolve_modality(cfg)
-    img_size_cfg = cfg.get("img_size")
-    if modality in ("deepbacs", "monusac"):
-        requested_mode = None
-        if isinstance(img_size_cfg, dict):
-            requested_mode = str(img_size_cfg.get("mode", "")).lower()
-        if requested_mode != "native":
-            print(
-                f"[eval_em_seg] modality={modality} forces img_size.mode='native' "
-                "(no resizing in pipeline)."
-            )
-        img_size_cfg = {"mode": "native"}
-        cfg["img_size"] = deepcopy(img_size_cfg)
-        return img_size_cfg
-
-    if img_size_cfg is None:
-        img_size_cfg = deepcopy(DEFAULT_IMG_SIZE_CFG)
-        cfg["img_size"] = deepcopy(img_size_cfg)
-        print("[eval_em_seg] img_size not set in config; defaulting to longest_edge=1022.")
-    return img_size_cfg
+    cfg["img_size"], cfg["center_crop_size"] = resolve_segmentation_img_size(cfg)
+    return cfg["img_size"]
 
 
 def build_dataset_from_cfg(cfg, split: str, transform):
@@ -129,8 +110,7 @@ def build_dataset_from_cfg(cfg, split: str, transform):
     elif dataset_type == "droso":
         dataset_params.setdefault("recursive", True)
     if modality in ("deepbacs", "monusac"):
-        crop_size = int(cfg.get("center_crop_size", cfg.get("deepbacs_center_crop_size", 448)))
-        dataset_params["center_crop_size"] = crop_size
+        dataset_params["center_crop_size"] = cfg["center_crop_size"]
     dataset_params = _filter_dataset_params(DatasetClass, dataset_params, dataset_type)
 
     kwargs = {
@@ -396,7 +376,7 @@ def _build_dataset(cfg, split: str, transform):
     params = dataset_cfg.get("params") or {}
     if modality in ("deepbacs", "monusac"):
         params = dict(params)
-        params["center_crop_size"] = int(cfg.get("center_crop_size", cfg.get("deepbacs_center_crop_size", 448)))
+        params["center_crop_size"] = cfg["center_crop_size"]
     common = dict(
         image_dir=cfg[img_key],
         mask_dir=cfg[mask_key],
@@ -489,12 +469,6 @@ def main():
     if args.test_mask_dir:
         eval_cfg["test_mask_dir"] = str(args.test_mask_dir.expanduser())
     modality = _resolve_modality(eval_cfg)
-    crop_size = int(
-        eval_cfg.get("center_crop_size", eval_cfg.get("deepbacs_center_crop_size", 448))
-    )
-    if crop_size <= 0:
-        raise ValueError(f"center_crop_size must be positive, got {crop_size}")
-    eval_cfg["center_crop_size"] = crop_size
     # model
     backbone_cfg = resolve_backbone_cfg(eval_cfg)
     bb = build_backbone(backbone_cfg, device=device)
@@ -593,7 +567,7 @@ def main():
         "foreground_dice": float(dice_f),
         "num_classes": int(eval_cfg["num_classes"]),
         "modality": modality,
-        "center_crop_size": crop_size,
+        "center_crop_size": eval_cfg["center_crop_size"],
     }
     if per_group_metrics:
         eval_payload["foreground_iou_per_dataset"] = {

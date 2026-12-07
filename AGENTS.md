@@ -7,3 +7,8 @@ For a task covered by the Playbook, open the relevant `SKILL.md` under `../cats-
 Record project-specific decisions here once Cat approves them.
 
 The Lucchi++ W&B smoke test uses the frozen DINOv3-L benchmark cell, repeat 1, and three epochs. W&B logging is opt-in and offline. Sync the smoke test's metrics to Cat's private project. Use the full five-seed runs for scientific comparisons.
+
+`microvfm` provides the shared backbone adapters, segmentation heads, LoRA,
+checkpoint loading, and model-side feature extraction. The benchmark owns
+experiment settings and path resolution. Use the library version pinned in
+`pyproject.toml`.

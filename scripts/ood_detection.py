@@ -24,7 +24,6 @@ matplotlib.use("Agg")  # force headless backend for batch use
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np
 import torch
-import torch.nn.functional as F
 from PIL import Image, ImageFile
 from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
@@ -43,6 +42,10 @@ except Exception:  # pragma: no cover
     OAS = None
     _HAVE_SKLEARN = False
 
+from microvfm.features import extract_embeddings, pad_images
+from microvfm.models import read_checkpoint
+from microvfm.models.lora import apply_peft, restore_lora_weights
+
 from dino_peft.analysis.dimred import l2_normalize, run_pca
 from dino_peft.backbones import (
     build_backbone,
@@ -51,7 +54,6 @@ from dino_peft.backbones import (
     resolve_preprocess_cfg,
 )
 from dino_peft.config import load_config
-from dino_peft.models.lora import apply_peft
 from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
 from dino_peft.utils.paths import setup_run_dir, update_metrics, write_run_info
 
@@ -405,15 +407,7 @@ def create_spatial_preprocessor(
 # Pad batch to max height/width (preserves original aspect).
 def pad_collate(batch):
     images, paths = zip(*batch)
-    max_h = max(img.shape[1] for img in images)
-    max_w = max(img.shape[2] for img in images)
-    # Dynamically pad to the largest tensor in the batch; avoids distortions.
-    padded = []
-    for img in images:
-        pad_h = max_h - img.shape[1]
-        pad_w = max_w - img.shape[2]
-        padded.append(F.pad(img, (0, pad_w, 0, pad_h)))
-    return torch.stack(padded, dim=0), list(paths)
+    return pad_images(images), list(paths)
 
 
 # Normalize config inputs into a DatasetSpec.
@@ -459,7 +453,7 @@ def load_backbone(model_cfg: Dict[str, Any], device: torch.device):
     backbone.eval()
 
     if checkpoint_path:
-        ckpt = torch.load(checkpoint_path, map_location=device)
+        ckpt = read_checkpoint(checkpoint_path, device=device)
         ckpt_cfg = ckpt.get("cfg", {}) or {}
         ckpt_backbone = resolve_backbone_cfg(ckpt_cfg)
         audit = apply_peft(
@@ -472,11 +466,7 @@ def load_backbone(model_cfg: Dict[str, Any], device: torch.device):
             lora_state = ckpt.get("backbone_lora") or {}
             if not lora_state:
                 raise RuntimeError("Checkpoint missing backbone_lora weights.")
-            state = backbone.model.state_dict()
-            for key, tensor in lora_state.items():
-                if key in state:
-                    state[key] = tensor
-            backbone.model.load_state_dict(state, strict=False)
+            restore_lora_weights(backbone.model, lora_state)
         else:
             print("[ood] Checkpoint has no LoRA weights; using base backbone.")
     return backbone
@@ -662,15 +652,7 @@ def extract_embeddings_for_dataset(
     # Single pass over dataset—no gradients—just feature extraction.
     for imgs, paths in tqdm(loader, desc=desc):
         imgs = imgs.to(device, non_blocking=True)
-        output = model(imgs)
-        if pooling == "mean":
-            pooled = output.global_embedding
-        elif pooling == "cls":
-            if output.cls_token is None:
-                raise ValueError("CLS pooling requested but backbone did not return cls_token.")
-            pooled = output.cls_token.squeeze(1)
-        else:
-            raise ValueError(f"Unsupported pooling '{pooling}'. Use 'mean' or 'cls'.")
+        pooled = extract_embeddings(model, imgs, pooling=pooling)
         vectors.append(pooled.detach().cpu().numpy())
         ordered_paths.extend(paths)
 

@@ -21,7 +21,7 @@ import torch
 from dino_peft.analysis.feature_extractor import extract_features_from_folder
 from dino_peft.backbones import resolve_backbone_cfg
 from dino_peft.config import load_config
-from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
+from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG, is_center_crop, parse_img_size_config
 from dino_peft.utils.paths import setup_run_dir, update_metrics, write_run_info
 
 
@@ -112,8 +112,8 @@ def main() -> None:
         if expected_groups < 1:
             raise ValueError(f"expected_groups must be >= 1, got {expected_groups}")
 
-    if modality == "deepbacs":
-        requested_img_size = runtime_cfg.get("img_size")
+    requested_img_size = runtime_cfg.get("img_size")
+    if modality == "deepbacs" and not is_center_crop(requested_img_size):
         requested_mode = None
         if isinstance(requested_img_size, dict):
             requested_mode = str(requested_img_size.get("mode", "")).lower()
@@ -133,6 +133,11 @@ def main() -> None:
         raise ValueError("Config must define data.data_dir.")
 
     backbone_cfg = resolve_backbone_cfg(model_cfg)
+    backbone_img_size = backbone_cfg["preprocess"].get("img_size", img_size_cfg)
+    effective_img_size = img_size_cfg if is_center_crop(img_size_cfg) else backbone_img_size
+    if is_center_crop(effective_img_size):
+        crop_h, crop_w = parse_img_size_config(effective_img_size).size
+        center_crop_size = crop_h if crop_h == crop_w else [crop_h, crop_w]
     dino_size = backbone_cfg.get("variant")
     batch_size = int(runtime_cfg.get("batch_size", 16))
     num_workers = int(runtime_cfg.get("num_workers", 4))

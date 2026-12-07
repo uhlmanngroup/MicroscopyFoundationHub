@@ -1,5 +1,11 @@
-from .base import BackboneAdapter, BackboneOutput, patch_tokens_to_grid
-from .openclip_adapter import OpenCLIPAdapter
+from microvfm.backbones import (
+    BackboneAdapter,
+    BackboneOutput,
+    OpenCLIPAdapter,
+    ResNet50Adapter,
+    patch_tokens_to_grid,
+)
+
 from .factory import backbone_id, build_backbone, resolve_backbone_cfg
 from .preprocess import build_preprocess_transform, resolve_preprocess_cfg
 

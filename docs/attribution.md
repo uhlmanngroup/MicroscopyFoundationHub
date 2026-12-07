@@ -22,6 +22,12 @@ adapter-only artifacts. [DINOv3 License](https://github.com/facebookresearch/din
 Point benchmark YAML at the local checkpoint so saved run configurations contain a
 filesystem path.
 
+The Lucchi++ repeat-1 software replay uses the cluster's DINOv3 checkout at
+`54694f7627fd815f62a5dcc82944ffa6153bbb76` and Meta's
+`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth` checkpoint for evaluation.
+[Code and checkpoint release](https://github.com/facebookresearch/dinov3/tree/54694f7627fd815f62a5dcc82944ffa6153bbb76) ·
+[License for that revision](https://github.com/facebookresearch/dinov3/blob/54694f7627fd815f62a5dcc82944ffa6153bbb76/LICENSE.md)
+
 ## Datasets
 
 | Dataset | Source and terms |

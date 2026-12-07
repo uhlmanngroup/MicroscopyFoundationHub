@@ -9,6 +9,7 @@ description = "Microscopy Foundation Hub: frozen, LoRA and end-to-end adaptation
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+  "microvfm==0.1.0",
   "torch>=2.4.1",
   "torchvision>=0.19.1",
   "numpy",

@@ -23,8 +23,8 @@ import yaml
 from torch.utils.data import DataLoader
 
 from dino_peft.datasets.paired_dirs_seg import PairedDirsSegDataset
-from dino_peft.models.head_seg1x1 import SegHeadDeconv
-from dino_peft.models.lora import apply_peft
+from microvfm.models import SegHeadDeconv, read_checkpoint
+from microvfm.models.lora import apply_peft, restore_lora_weights
 from dino_peft.trainers.seg_trainer import SegTrainer
 from dino_peft.utils.paths import resolve_run_dir, update_metrics
 from dino_peft.utils.transforms import em_seg_transforms
@@ -163,15 +163,11 @@ def _load_eval_model(cfg, ckpt_path: Path, device):
         base_ch=512,
     ).to(device)
 
-    ckpt = torch.load(ckpt_path, map_location=device)
+    ckpt = read_checkpoint(ckpt_path, device=device)
     head.load_state_dict(ckpt["head"])
     lora_dict = ckpt.get("backbone_lora", {})
     if lora_dict:
-        bb_state = backbone.model.state_dict()
-        for k, v in lora_dict.items():
-            if k in bb_state:
-                bb_state[k] = v
-        backbone.model.load_state_dict(bb_state, strict=False)
+        restore_lora_weights(backbone.model, lora_dict)
 
     backbone.eval()
     head.eval()

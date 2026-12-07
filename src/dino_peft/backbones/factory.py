@@ -1,25 +1,26 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Mapping
 
 import torch
 
-from .dinov2 import DINOv2Adapter
-from .dinov3 import DINOv3Adapter
-from .openclip_adapter import OpenCLIPAdapter
-from .resnet import ResNet50Adapter
+from microvfm.backbones import build_backbone as build_microvfm_backbone
+
+from dino_peft.config import load_paths
+
 
 def resolve_backbone_cfg(cfg: Mapping[str, Any]) -> dict:
     raw = dict(cfg.get("backbone") or {})
     name = str(raw.get("name") or cfg.get("backbone_name") or "dinov2").lower()
     variant = raw.get("variant") or cfg.get("dino_size") or cfg.get("variant")
     model = raw.get("model") or variant
-    
+
     if name == "openclip":
         variant = model or variant or "ViT-L-14"
     if not variant:
         variant = "base"
-    
+
     load_backend = raw.get("load_backend", "torchhub")
     weights = raw.get("weights") or cfg.get("weights")
     repo_dir = raw.get("repo_dir")
@@ -46,40 +47,10 @@ def backbone_id(backbone_cfg: Mapping[str, Any]) -> str:
 
 
 def build_backbone(backbone_cfg: Mapping[str, Any], device: torch.device | str):
-    name = str(backbone_cfg.get("name", "dinov2")).lower()
-    if name == "dinov2":
-        load_backend = backbone_cfg.get("load_backend", "torchhub")
-        if load_backend != "torchhub":
-            raise ValueError(f"Unsupported DINOv2 load_backend '{load_backend}'.")
-        return DINOv2Adapter(
-            variant=str(backbone_cfg.get("variant", "base")),
-            device=device,
-            repo_dir=backbone_cfg.get("repo_dir"),
-            weights=backbone_cfg.get("weights"),
-        )
-    if name == "dinov3":
-        return DINOv3Adapter(
-            variant=str(backbone_cfg.get("variant", "vits16")),
-            device=device,
-            load_backend=str(backbone_cfg.get("load_backend", "torchhub")),
-            repo_dir=backbone_cfg.get("repo_dir"),
-            weights=backbone_cfg.get("weights"),
-            num_register_tokens=backbone_cfg.get("num_register_tokens"),
-        )
-    if name == "openclip":
-        model_name = backbone_cfg.get("model") or backbone_cfg.get("variant") or "ViT-L-14"
-        return OpenCLIPAdapter(
-            model_name=str(model_name),
-            device=device,
-            pretrained=backbone_cfg.get("pretrained"),
-            weights=backbone_cfg.get("weights"),
-        )
-    if name =="resnet50":
-        return ResNet50Adapter(
-            variant=str(backbone_cfg.get("variant", "resnet50")),
-            device=device, 
-            pretrained=backbone_cfg.get("pretrained"),
-            weights=backbone_cfg.get("weights"),
-        )
-    
-    raise ValueError(f"Unsupported backbone name '{name}'.")
+    weights_cache_dir = None
+    name = str(backbone_cfg.get("name", "")).lower()
+    if name == "resnet50" and not backbone_cfg.get("weights"):
+        models_root = load_paths().get("models_root")
+        if models_root:
+            weights_cache_dir = Path(models_root).expanduser() / "resnet50"
+    return build_microvfm_backbone(backbone_cfg, device=device, weights_cache_dir=weights_cache_dir)

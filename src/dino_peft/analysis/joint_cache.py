@@ -101,7 +101,7 @@ def occupancy_on_grid(mask, grid_shape, *, patch_size: int | None = None):
 
 def _resolve_sources(cfg: Mapping[str, Any]) -> list[dict]:
     from dino_peft.config import deep_merge, load_config, repo_root
-    from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
+    from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG, is_center_crop
     sources = cfg.get("datasets")
     if not isinstance(sources, list) or not sources:
         raise ValueError("Config needs a nonempty datasets list")
@@ -121,7 +121,7 @@ def _resolve_sources(cfg: Mapping[str, Any]) -> list[dict]:
               "center_crop_size": None, "clahe_norm": training.get("clahe_norm", False),
               "normalization": "training", "binarize": training.get("binarize", True),
               "binarize_threshold": training.get("binarize_threshold", 128)}
-        if modality in ("deepbacs", "monusac"):
+        if modality in ("deepbacs", "monusac") and not is_center_crop(pp["img_size"]):
             pp.update(img_size={"mode": "native"}, center_crop_size=training.get("center_crop_size", 448))
         pp = deep_merge(deep_merge(pp, cfg.get("preprocessing", {})), source.get("preprocessing", {}))
         if pp["normalization"] not in ("training", "openclip_native"):

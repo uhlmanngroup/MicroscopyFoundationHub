@@ -266,11 +266,11 @@ def _check_complete_pairs(dataset, image_dir: Path, mask_dir: Path, recursive: b
 
 def _load_frozen_model(job: Job, device, weights_override: str | None,
                        repo_override: str | None):
-    import torch
-    from dino_peft.backbones import build_backbone, resolve_backbone_cfg
-    from dino_peft.models import build_segmentation_head
+    from microvfm.models import build_segmentation_head, read_checkpoint
 
-    ckpt = torch.load(job.checkpoint, map_location="cpu", weights_only=False)
+    from dino_peft.backbones import build_backbone, resolve_backbone_cfg
+
+    ckpt = read_checkpoint(job.checkpoint, device="cpu", weights_only=False)
     cfg = ckpt.get("cfg")
     if not isinstance(cfg, dict):
         raise ValueError(f"Checkpoint lacks training cfg: {job.checkpoint}")

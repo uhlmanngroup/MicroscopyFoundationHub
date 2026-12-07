@@ -51,9 +51,13 @@ For configs with a nested `lora` block, set `lora.rank` and `lora.alpha` to
 override those values explicitly.
 
 EM uses the experiment's patch-aligned resize and native-resolution masks
-for metric computation. DeepBacs and MoNuSAC use native images with an
-aligned image and mask crop of 448 × 448 by default. Inspect a suite's
-resolved config to check the domain's preprocessing and actual batch size.
+for metric computation. DeepBacs and MoNuSAC use an aligned 448 × 448 center
+crop of the image and mask by default. Declare a crop with
+`img_size: {mode: center_crop, size: [448, 448]}`. The size is `[height, width]`
+and the crop keeps the original pixel spacing. The benchmark resolves the
+legacy `native` and `center_crop_size` settings for these segmentation runs to
+the equivalent crop. Feature extraction accepts the same mode under
+`runtime.img_size`.
 
 ### Machine paths and pretrained weights
 

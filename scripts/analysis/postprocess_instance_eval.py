@@ -25,9 +25,9 @@ from dino_peft.backbones import build_backbone, patch_tokens_to_grid, resolve_ba
 from dino_peft.datasets.droso_seg import DrosoSegDataset
 from dino_peft.datasets.lucchi_seg import LucchiSegDataset
 from dino_peft.datasets.paired_dirs_seg import PairedDirsSegDataset
-from dino_peft.models.head_seg1x1 import SegHeadDeconv
-from dino_peft.models.lora import apply_peft
-from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
+from microvfm.models import SegHeadDeconv, read_segmentation_checkpoint, restore_segmentation_weights
+from microvfm.models.lora import apply_peft
+from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG, resolve_segmentation_img_size
 from dino_peft.utils.paths import setup_run_dir, update_metrics
 from dino_peft.utils.transforms import em_seg_transforms
 from dino_peft.config import load_config
@@ -92,17 +92,8 @@ def _resolve_img_size(cfg: dict):
     modality = _resolve_modality(cfg)
     img_size_cfg = cfg.get("img_size")
     if modality == "deepbacs":
-        requested_mode = None
-        if isinstance(img_size_cfg, dict):
-            requested_mode = str(img_size_cfg.get("mode", "")).lower()
-        if requested_mode != "native":
-            print(
-                "[postprocess_instance_eval] modality=deepbacs forces img_size.mode='native' "
-                "(no resizing in pipeline)."
-            )
-        img_size_cfg = {"mode": "native"}
-        cfg["img_size"] = deepcopy(img_size_cfg)
-        return img_size_cfg
+        cfg["img_size"], cfg["center_crop_size"] = resolve_segmentation_img_size(cfg)
+        return cfg["img_size"]
     if img_size_cfg is None:
         img_size_cfg = deepcopy(DEFAULT_IMG_SIZE_CFG)
         cfg["img_size"] = deepcopy(img_size_cfg)
@@ -137,10 +128,7 @@ def build_instance_dataset_from_cfg(cfg, split: str, transform):
     elif dataset_type == "droso":
         dataset_params.setdefault("recursive", True)
     if modality == "deepbacs":
-        crop_size = int(cfg.get("center_crop_size", cfg.get("deepbacs_center_crop_size", 448)))
-        if crop_size <= 0:
-            raise ValueError(f"center_crop_size must be positive, got {crop_size}")
-        dataset_params["center_crop_size"] = crop_size
+        dataset_params["center_crop_size"] = cfg["center_crop_size"]
     dataset_params = _filter_dataset_params(DatasetClass, dataset_params, dataset_type)
 
     kwargs = {
@@ -241,10 +229,8 @@ def main():
     print(f"[postprocess_instance_eval] ckpt_path={ckpt_path}")
 
     device = _pick_device()
-    ckpt = torch.load(ckpt_path, map_location=device)
-    ckpt_cfg = ckpt.get("cfg", {}) or {}
-    eval_cfg = ckpt_cfg if ckpt_cfg else cfg
-    if ckpt_cfg:
+    ckpt, eval_cfg = read_segmentation_checkpoint(ckpt_path, cfg, device=device)
+    if ckpt.get("cfg"):
         print("[postprocess_instance_eval] using cfg from checkpoint for model/data settings.")
     modality = _resolve_modality(eval_cfg)
     if modality != "deepbacs":
@@ -255,9 +241,9 @@ def main():
 
     backbone_cfg = resolve_backbone_cfg(eval_cfg)
     bb = build_backbone(backbone_cfg, device=device)
-    apply_peft(
+    audit = apply_peft(
         bb.model,
-        ckpt_cfg if ckpt_cfg else cfg,
+        eval_cfg,
         run_dir=run_dir,
         backbone_info=backbone_cfg,
         write_report=False,
@@ -270,18 +256,9 @@ def main():
         n_ups=4,
         base_ch=512,
     ).to(device)
-    head.load_state_dict(ckpt["head"])
-
-    backbone_full = ckpt.get("backbone")
-    if backbone_full:
-        bb.model.load_state_dict(backbone_full, strict=False)
-    else:
-        bb_state = bb.model.state_dict()
-        lora_dict = ckpt.get("backbone_lora", {})
-        for k, v in lora_dict.items():
-            if k in bb_state:
-                bb_state[k] = v
-        bb.model.load_state_dict(bb_state, strict=False)
+    restore_segmentation_weights(
+        bb.model, head, ckpt, lora_enabled=audit is not None, warn=lambda message: None
+    )
 
     bb.eval()
     head.eval()

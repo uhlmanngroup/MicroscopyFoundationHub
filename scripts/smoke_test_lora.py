@@ -18,7 +18,7 @@ import argparse
 import torch
 
 from dino_peft.backbones import build_backbone, resolve_backbone_cfg
-from dino_peft.models.lora import apply_peft
+from microvfm.models.lora import apply_peft
 
 
 def resolve_device(device_str: str) -> torch.device:

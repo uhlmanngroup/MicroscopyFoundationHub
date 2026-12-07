@@ -5,6 +5,8 @@ from typing import Optional
 import numpy as np
 from PIL import Image
 
+from microvfm.backbones.image_size import center_crop_box
+
 
 def parse_center_crop_size(center_crop_size):
     if center_crop_size is None:
@@ -26,18 +28,6 @@ def parse_center_crop_size(center_crop_size):
         "center_crop_size must be None, int, or tuple/list of length 2 "
         f"(got {type(center_crop_size)})"
     )
-
-
-def center_crop_box(width: int, height: int, crop_w: int, crop_h: int):
-    if crop_w > width or crop_h > height:
-        raise ValueError(
-            f"Requested center crop ({crop_w}, {crop_h}) is larger than image ({width}, {height})"
-        )
-    left = (width - crop_w) // 2
-    top = (height - crop_h) // 2
-    right = left + crop_w
-    bottom = top + crop_h
-    return (left, top, right, bottom)
 
 
 def open_first_frame(path) -> Image.Image:

@@ -21,8 +21,7 @@ from dino_peft.utils.transforms import em_seg_transforms, denorm_imagenet
 from dino_peft.utils.viz import colorize_mask
 from dino_peft.utils.plots import save_triptych_grid
 from dino_peft.backbones import build_backbone, patch_tokens_to_grid, resolve_backbone_cfg
-from dino_peft.models.head_seg1x1 import SegHeadDeconv
-from dino_peft.models.head_unet import UNetDecoder
+from dino_peft.models import build_segmentation_head
 from dino_peft.models.lora import apply_peft
 from dino_peft.utils.paths import resolve_run_dir, update_metrics
 from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
@@ -523,19 +522,12 @@ def main():
         collate_fn=pad_collate,
     )
 
-    use_unet = str(backbone_cfg.get("name", "")).lower() == "resnet50"
-    if use_unet:
-        head = UNetDecoder(
-            encoder_channels=(64, 256, 512, 1024, 2048),
-            num_classes=eval_cfg["num_classes"],
-        ).to(device)
-    else:
-        head = SegHeadDeconv(
-            in_ch=bb.embed_dim,
-            num_classes=eval_cfg["num_classes"],
-            n_ups=4,
-            base_ch=512,
-        ).to(device)
+    head, use_unet = build_segmentation_head(
+        str(backbone_cfg.get("name", "")),
+        bb.embed_dim,
+        eval_cfg["num_classes"],
+        device=device,
+    )
     head.load_state_dict(ckpt["head"])
     backbone_full = ckpt.get("backbone")
     if backbone_full:

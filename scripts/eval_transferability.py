@@ -268,7 +268,7 @@ def _load_frozen_model(job: Job, device, weights_override: str | None,
                        repo_override: str | None):
     import torch
     from dino_peft.backbones import build_backbone, resolve_backbone_cfg
-    from dino_peft.models.head_seg1x1 import SegHeadDeconv
+    from dino_peft.models import build_segmentation_head
 
     ckpt = torch.load(job.checkpoint, map_location="cpu", weights_only=False)
     cfg = ckpt.get("cfg")
@@ -296,7 +296,7 @@ def _load_frozen_model(job: Job, device, weights_override: str | None,
     if repo_override:
         bb_cfg["repo_dir"] = repo_override
     backbone = build_backbone(bb_cfg, device=device)
-    head = SegHeadDeconv(in_ch=backbone.embed_dim, num_classes=2, n_ups=4, base_ch=512).to(device)
+    head, _ = build_segmentation_head(str(bb_cfg["name"]), backbone.embed_dim, 2, device=device)
     head.load_state_dict(ckpt["head"], strict=True)
     backbone.eval()
     head.eval()

@@ -22,9 +22,8 @@ from dino_peft.backbones import (
     resolve_backbone_cfg,
     resolve_preprocess_cfg,
 )
+from dino_peft.models import build_segmentation_head
 from dino_peft.models.lora import apply_peft, lora_parameters, resolve_full_finetune
-from dino_peft.models.head_seg1x1 import SegHeadDeconv
-from dino_peft.models.head_unet import UNetDecoder
 from dino_peft.utils.paths import setup_run_dir, write_run_info, update_metrics
 from dino_peft.utils.image_size import DEFAULT_IMG_SIZE_CFG
 from dino_peft.utils.sample_groups import (
@@ -337,21 +336,12 @@ class SegTrainer:
 
         # -------- model ----------
         self.backbone = build_backbone(self.backbone_cfg, device=self.device)
-        # Convolutional backbones expose multi-scale skips and need a UNet decoder;
-        # ViT backbones emit a single patch-token grid consumed by SegHeadDeconv.
-        self.use_unet = str(self.backbone_cfg.get("name", "")).lower() == "resnet50"
-        if self.use_unet:
-            self.head = UNetDecoder(
-                encoder_channels=(64, 256, 512, 1024, 2048),
-                num_classes=self.cfg["num_classes"],
-            ).to(self.device)
-        else:
-            self.head = SegHeadDeconv(
-                in_ch=self.backbone.embed_dim,
-                num_classes=self.cfg["num_classes"],
-                n_ups=4,
-                base_ch=512,
-            ).to(self.device)
+        self.head, self.use_unet = build_segmentation_head(
+            str(self.backbone_cfg.get("name", "")),
+            self.backbone.embed_dim,
+            self.cfg["num_classes"],
+            device=self.device,
+        )
 
         self.full_finetune = resolve_full_finetune(self.cfg)
         # -------- LoRA ----------

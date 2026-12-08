@@ -7,23 +7,25 @@ full fine-tuning. See the [benchmark preprint](https://arxiv.org/abs/2602.08505)
 
 ## Quick start on UZH ScienceCluster
 
-The benchmark configs and Slurm jobs target H100 GPUs on the UZH ScienceCluster.
-From the repository checkout, create the environment once in an interactive
-ScienceCluster session.
+The benchmark configs and Slurm jobs target H100 GPUs on UZH ScienceCluster.
+The quick start uses the existing `dino-peft` Conda environment. The
+[Conda definition](configs/environments/cluster-conda.yml) lists the base
+packages, and the [dependency record](configs/environments/cluster-constraints.txt)
+lists the CUDA PyTorch pair and other runtime versions used for the benchmark.
+
+Keep a `microvfm` Git checkout at `$HOME/GitHub/microvfm`. If it lives elsewhere,
+export `MICROVFM_REPO` with the checkout path before submitting. The model jobs
+use the checkout directly, check the Git revision pinned in
+[the shared Slurm startup](slurm/lib/common.sh), and log the revision and source path.
+
+From the benchmark checkout, activate the Conda environment and add the
+benchmark source to the Python path for the submission command.
 
 ```bash
 module load miniforge3
-conda env create --prefix "$HOME/data/conda/envs/dino-peft" -f configs/environments/cluster-conda.yml
 conda activate "$HOME/data/conda/envs/dino-peft"
-python -m pip install --index-url https://download.pytorch.org/whl/cu121 \
-  'torch==2.5.1+cu121' 'torchvision==0.20.1+cu121'
-python -m pip install -c configs/environments/cluster-constraints.txt -e . /path/to/microvfm-0.1.0-py3-none-any.whl
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 ```
-
-Build the `microvfm` wheel from the library checkout and transfer it to the
-cluster. Substitute its absolute path in the install command. This benchmark
-pins `microvfm==0.1.0` for model adapters, segmentation heads, LoRA, and
-checkpoint loading.
 
 Set the storage locations in [configs/paths.yaml](configs/paths.yaml) for your
 account and follow the [dataset setup](docs/data.md). Download the pretrained
@@ -39,7 +41,12 @@ python -m scripts.benchmark submit --suite configs/benchmarks/dinov3.yaml \
   --cell em_lucchi_frozen --rep 1 --run-tag lucchi-check
 ```
 
-The same command with `run` in place of `submit` runs on the current machine.
+For a direct `run` on the current machine, also add the pinned library checkout
+to the Python path before running the command.
+
+```bash
+export PYTHONPATH="${MICROVFM_REPO:-$HOME/GitHub/microvfm}/src:$PYTHONPATH"
+```
 Use `--cfg path/to/experiment.yaml` for an individual YAML and `--set key=value`
 for deliberate overrides. Each run stores its effective `config_used.yaml`,
 checkpoint, test metrics, and logs under the configured results root.

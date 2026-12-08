@@ -12,6 +12,7 @@
 
 source "${SLURM_SUBMIT_DIR:-$PWD}/slurm/lib/common.sh"
 dino_peft_init
+dino_peft_use_microvfm
 
 ARGS=(--modality both)
 [ -n "${TRANSFER_RUNS_ROOT:-}" ] && ARGS+=(--runs-root "$TRANSFER_RUNS_ROOT")

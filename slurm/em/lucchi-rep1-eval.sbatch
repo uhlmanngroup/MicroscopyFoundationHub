@@ -11,39 +11,7 @@
 source "${SLURM_SUBMIT_DIR:?}/slurm/lib/common.sh"
 dino_peft_init
 
-microvfm_repo="${MICROVFM_REPO:-$HOME/GitHub/microvfm}"
-expected_microvfm_revision="b4066bd10a989abb4ce5252227f67ae122e65c63"
-if ! microvfm_revision="$(git -C "$microvfm_repo" rev-parse --verify HEAD 2>/dev/null)"; then
-  printf 'Expected a microvfm Git checkout at %s. Set MICROVFM_REPO to its path.\n' "$microvfm_repo" >&2
-  exit 1
-fi
-if [[ "$microvfm_revision" != "$expected_microvfm_revision" ]]; then
-  printf 'Expected microvfm commit %s, found %s in %s.\n' \
-    "$expected_microvfm_revision" "$microvfm_revision" "$microvfm_repo" >&2
-  exit 1
-fi
-microvfm_changes="$(git --no-optional-locks -C "$microvfm_repo" status --porcelain --untracked-files=all -- \
-  src/microvfm ':(exclude,glob)src/microvfm/**/__pycache__/**')"
-if [[ -n "$microvfm_changes" ]]; then
-  printf 'Expected clean microvfm source at %s. Git reports:\n%s\n' "$microvfm_repo" "$microvfm_changes" >&2
-  exit 1
-fi
-
-export PYTHONPATH="$microvfm_repo/src:$PYTHONPATH"
-export PYTHONDONTWRITEBYTECODE=1
-printf 'microvfm Git commit %s\n' "$microvfm_revision"
-"$PY" - "$microvfm_repo" <<'PYTHON'
-import sys
-from pathlib import Path
-
-import microvfm
-
-expected = (Path(sys.argv[1]) / "src" / "microvfm" / "__init__.py").resolve()
-actual = Path(microvfm.__file__).resolve()
-if actual != expected:
-    raise SystemExit(f"Expected microvfm from {expected}, imported {actual}.")
-print(f"microvfm source {actual}")
-PYTHON
+dino_peft_use_microvfm
 
 scratch_root="$(dino_peft_path scratch_root)"
 data_root="$(dino_peft_path data_root)"

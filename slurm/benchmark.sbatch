@@ -8,6 +8,7 @@
 # UZH ScienceCluster launcher. The Python submit command supplies a frozen plan.
 source "${SLURM_SUBMIT_DIR:?}/slurm/lib/common.sh"
 dino_peft_init
+dino_peft_use_microvfm
 : "${1:?Submit with python -m scripts.benchmark submit}"
 
 exec "$PY" -m scripts.benchmark worker "$1" "${SLURM_ARRAY_TASK_ID:?}" \

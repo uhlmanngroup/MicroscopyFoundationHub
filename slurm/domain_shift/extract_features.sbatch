@@ -7,6 +7,7 @@
 
 source "${SLURM_SUBMIT_DIR:-$PWD}/slurm/lib/common.sh"
 dino_peft_init
+dino_peft_use_microvfm
 
 CFG_PATH="${CFG_PATH:-configs/cluster/domain_shift/em_domain_shift_dinov2_large.yaml}"
 CHECKPOINT="${CHECKPOINT:-}"

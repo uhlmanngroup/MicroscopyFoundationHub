@@ -1,4 +1,4 @@
-# Install the microvfm wheel pinned in pyproject.toml in this environment.
+# Add the microvfm source checkout to PYTHONPATH as described in README.md.
 name: dino-peft
 channels:
   - conda-forge

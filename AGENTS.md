@@ -10,5 +10,6 @@ The Lucchi++ W&B smoke test uses the frozen DINOv3-L benchmark cell, repeat 1, a
 
 `microvfm` provides the shared backbone adapters, segmentation heads, LoRA,
 checkpoint loading, and model-side feature extraction. The benchmark owns
-experiment settings and path resolution. Use the library version pinned in
-`pyproject.toml`.
+experiment settings and path resolution. Model jobs on ScienceCluster use the
+existing Conda environment and the library Git revision pinned in
+`slurm/lib/common.sh`.

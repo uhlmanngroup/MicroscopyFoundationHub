@@ -53,10 +53,10 @@ def _resolve_config(cfg: dict, overrides: list[str], paths: dict) -> dict:
         raise ValueError("Set wandb to true or false.")
     modality = str(cfg.get("modality", "em")).strip().lower()
     image_size = cfg.get("img_size", {"mode": "native"})
-    if modality in {"deepbacs", "monusac"} and (
-        not isinstance(image_size, dict) or str(image_size.get("mode")).lower() != "native"
-    ):
-        raise ValueError(f"{modality} uses img_size.mode=native. Set center_crop_size to change the crop.")
+    if modality in {"deepbacs", "monusac"}:
+        mode = str(image_size.get("mode", "")).lower() if isinstance(image_size, dict) else ""
+        if mode not in {"native", "center_crop"}:
+            raise ValueError(f"{modality} uses an aligned crop. Set img_size.mode=center_crop and img_size.size.")
     lora_config = cfg.get("lora") or {}
     if not isinstance(lora_config, dict):
         raise ValueError("The lora config must be a mapping")

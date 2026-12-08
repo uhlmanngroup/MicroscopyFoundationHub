@@ -22,6 +22,10 @@ if [ ! -f "$CFG_PATH" ]; then
   exit 2
 fi
 
+if [[ "$SKIP_FEATURES" != "1" && "$DRY_RUN" != "1" ]]; then
+  dino_peft_use_microvfm
+fi
+
 ARGS=(--cfg "$CFG_PATH")
 [ -n "$CHECKPOINT" ] && ARGS+=(--checkpoint "$CHECKPOINT")
 [ "$SKIP_FEATURES" = "1" ] && ARGS+=(--skip-features)

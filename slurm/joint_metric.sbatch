@@ -10,6 +10,9 @@ set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$PWD}"
 source slurm/lib/common.sh
 dino_peft_init
+case "${1:-}" in
+  cache|compute|previews) dino_peft_use_microvfm ;;
+esac
 MODELS="$(dino_peft_path models_root)"
 SCRATCH="$(dino_peft_path scratch_root)"
 export HF_HOME="${HF_HOME:-$MODELS/huggingface}"

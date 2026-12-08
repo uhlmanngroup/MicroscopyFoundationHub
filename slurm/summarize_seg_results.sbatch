@@ -7,6 +7,7 @@
 
 source "${SLURM_SUBMIT_DIR:-$PWD}/slurm/lib/common.sh"
 dino_peft_init
+dino_peft_use_microvfm
 
 ROOT=${ROOT:-"$(dino_peft_path scratch_root)/dinov3"}
 # The script takes a folder NAME, created under ROOT — not a path. Passing

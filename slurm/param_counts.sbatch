@@ -7,6 +7,7 @@
 
 source "${SLURM_SUBMIT_DIR:-$PWD}/slurm/lib/common.sh"
 dino_peft_init
+dino_peft_use_microvfm
 
 CFG=${CFG:-configs/cluster/EM/param_counts.yaml}
 OUT=${OUT:-}

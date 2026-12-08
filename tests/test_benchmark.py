@@ -79,6 +79,17 @@ class BenchmarkTests(unittest.TestCase):
                     ))
                     self.assertTrue(rerun["config"]["experiment_id"].startswith("rerun_"))
 
+    def test_launcher_accepts_explicit_center_crop_in_light_microscopy_cells(self):
+        suite = repo_root() / "configs/benchmarks/dinov3.yaml"
+        crop = {"mode": "center_crop", "size": [448, 448]}
+        for cell in ("deepbacs_coli_head", "monusac_epithelial_head"):
+            with self.subTest(cell=cell):
+                run, = benchmark.build_plan(arguments(
+                    suite=suite, cell=[cell], rep=[1],
+                    overrides=["img_size.mode=center_crop", "img_size.size=[448, 448]"],
+                ))
+                self.assertEqual(run["config"]["img_size"], crop)
+
     def test_submit_snapshots_resolved_values_and_uses_one_slurm_entrypoint(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

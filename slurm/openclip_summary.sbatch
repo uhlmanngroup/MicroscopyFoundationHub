@@ -21,6 +21,7 @@
 
 source "${SLURM_SUBMIT_DIR:-$PWD}/slurm/lib/common.sh"
 dino_peft_init
+dino_peft_use_microvfm
 
 ROOT=${ROOT:-"$(dino_peft_path scratch_root)/openclip"}
 SUMMARY_DIR_NAME=${SUMMARY_DIR_NAME:-summary}

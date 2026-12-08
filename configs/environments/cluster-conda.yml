@@ -1,4 +1,4 @@
-# Install the microvfm wheel pinned in pyproject.toml in this environment.
+# Model jobs load the pinned microvfm checkout through slurm/lib/common.sh.
 name: dino-peft
 channels:
   - conda-forge

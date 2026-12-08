@@ -1,5 +1,5 @@
-# ScienceCluster Linux H100 benchmark environment. Install the CUDA PyTorch
-# pair from its own index first, as shown in the repository README.
+# Runtime versions recorded for the ScienceCluster Linux H100 benchmark.
+# See README.md for the Conda and source checkout setup.
 torch==2.5.1+cu121
 torchvision==0.20.1+cu121
 

@@ -26,7 +26,7 @@ dino_peft_init() {
 # Load the source checkout used by benchmark jobs that import microvfm.
 dino_peft_use_microvfm() {
   local microvfm_repo="${MICROVFM_REPO:-$HOME/GitHub/microvfm}"
-  local expected_microvfm_revision="b4066bd10a989abb4ce5252227f67ae122e65c63"
+  local expected_microvfm_revision="34510698d59eeefcac9d46b69e2db9e323bb534b"
   local microvfm_revision microvfm_changes
   if ! microvfm_revision="$(git -C "$microvfm_repo" rev-parse --verify HEAD 2>/dev/null)"; then
     printf 'Expected a microvfm Git checkout at %s. Set MICROVFM_REPO to its path.\n' "$microvfm_repo" >&2
